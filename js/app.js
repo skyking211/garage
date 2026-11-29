@@ -434,8 +434,9 @@
   function field(label, name, val, opts) {
     opts = opts || {};
     var id = 'f-' + name + '-' + Math.random().toString(36).slice(2, 6), input;
-    if (opts.type === 'textarea') input = '<textarea id="' + id + '" name="' + name + '" rows="' + (opts.rows || 3) + '"' + (opts.required ? ' required' : '') + ' placeholder="' + esc(opts.ph || '') + '">' + esc(val == null ? '' : val) + '</textarea>';
-    else input = '<input id="' + id + '" name="' + name + '" type="' + (opts.type || 'text') + '" value="' + esc(val == null ? '' : val) + '"' + (opts.required ? ' required' : '') + (opts.inputmode ? ' inputmode="' + opts.inputmode + '"' : '') + (opts.step ? ' step="' + opts.step + '"' : '') + (opts.min != null ? ' min="' + opts.min + '"' : '') + ' placeholder="' + esc(opts.ph || '') + '" autocomplete="off">';
+    var ac = opts.autocomplete != null ? opts.autocomplete : 'off';
+    if (opts.type === 'textarea') input = '<textarea id="' + id + '" name="' + name + '" rows="' + (opts.rows || 3) + '"' + (opts.required ? ' required' : '') + ' placeholder="' + esc(opts.ph || '') + '" autocomplete="' + esc(ac) + '">' + esc(val == null ? '' : val) + '</textarea>';
+    else input = '<input id="' + id + '" name="' + name + '" type="' + (opts.type || 'text') + '" value="' + esc(val == null ? '' : val) + '"' + (opts.required ? ' required' : '') + (opts.inputmode ? ' inputmode="' + opts.inputmode + '"' : '') + (opts.step ? ' step="' + opts.step + '"' : '') + (opts.min != null ? ' min="' + opts.min + '"' : '') + ' placeholder="' + esc(opts.ph || '') + '" autocomplete="' + esc(ac) + '">';
     return '<div class="field"><label for="' + id + '">' + esc(label) + (opts.hint ? ' <span class="hint">' + esc(opts.hint) + '</span>' : '') + '</label>' + input + '</div>';
   }
   function formVals(form) { var o = {}; new FormData(form).forEach(function (v, k) { if (o[k] !== undefined) { if (!Array.isArray(o[k])) o[k] = [o[k]]; o[k].push(v); } else o[k] = v; }); return o; }
@@ -673,23 +674,28 @@
   }
 
   /* ---------------- REQUEST (FormSubmit) ---------------- */
+  var REQUEST_AUTOREPLY = 'Your request is now in the system and on hold. You\'ll get an email from us when we\'re ready to schedule a time.';
   function renderRequest(v) {
     var air = isAir(v), trac = isTractor(v);
     // Tractors: "Make Model" once the model is known, otherwise the nickname (e.g. Keith's Tractor).
     var title = v.requestTitle || (trac ? (v.model ? [v.make, v.model].filter(Boolean).join(' ') : v.name) : (ymm(v) || v.name));
-    var subject = v.requestSubject || ((air ? 'Sky Sailing request: ' : 'Garage request: ') + title);
+    var subjectBase = v.requestSubject || ((air ? 'Sky Sailing request: ' : 'Garage request: ') + title);
     var next = new URL('thanks.html?v=' + encodeURIComponent(v.id), location.href.split('#')[0]).href;
+    var itemLabel = title === v.name ? title : title + ' (' + v.name + ')';
     var h = '<nav class="crumbs"><a href="#/v/' + encodeURIComponent(v.id) + '">‹ ' + esc(v.name) + '</a></nav>' +
       '<section class="request-head reveal-up"><img class="req-thumb' + (isPhoto(v) ? ' is-photo' : '') + '" src="' + esc(isPhoto(v) && v.photoSm && !Store.cachedImage(v.photo) ? v.photoSm : srcFor(v)) + '" alt=""' + fallbackAttr(v) + '><div><p class="kicker">Request service</p><h1 class="display chrome">' + nw(title) + '</h1><p class="lede">Tell Blue what you need. It goes straight to his inbox.</p></div></section>' +
       '<form class="panel form request-form reveal-up" id="reqForm" action="https://formsubmit.co/' + FORM_EMAIL + '" method="POST">' +
-      '<input type="hidden" name="_subject" value="' + esc(subject) + '">' +
+      '<input type="hidden" name="_subject" value="' + esc(subjectBase) + '">' +
       '<input type="hidden" name="_template" value="table">' +
       '<input type="hidden" name="_next" value="' + esc(next) + '">' +
+      '<input type="hidden" name="_captcha" value="true">' +
+      '<input type="hidden" name="_autoresponse" value="' + esc(REQUEST_AUTOREPLY) + '">' +
+      '<input type="hidden" name="_replyto" value="">' +
       '<input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-      '<input type="hidden" name="' + (air ? 'aircraft' : trac ? 'tractor' : 'vehicle') + '" value="' + esc(title === v.name ? title : title + ' (' + v.name + ')') + '">' +
-      field('Your name', 'name', '', { required: true, ph: 'First & last' }) +
-      '<div class="two">' + field('Phone', 'phone', '', { type: 'tel', inputmode: 'tel', ph: '(555) 555-5555' }) + field('Email', 'email', '', { type: 'email', ph: 'you@example.com' }) + '</div>' +
-      '<p class="small hint-line" id="contactHint">Give a phone <em>or</em> an email so Blue can reach you.</p>' +
+      '<input type="hidden" name="' + (air ? 'aircraft' : trac ? 'tractor' : 'vehicle') + '" value="' + esc(itemLabel) + '">' +
+      field('Your name', 'name', '', { required: true, ph: 'First & last', autocomplete: 'name' }) +
+      field('Email', 'email', '', { type: 'email', required: true, ph: 'you@example.com', autocomplete: 'email' }) +
+      field('Phone', 'phone', '', { type: 'tel', inputmode: 'tel', ph: '(555) 555-5555', hint: 'optional', autocomplete: 'tel' }) +
       field('What do you need?', 'need', '', { type: 'textarea', required: true, rows: 4, ph: air ? 'e.g., Annual inspection, tow release check' : trac ? 'e.g., 300-hour service, look at the backhoe stabilizer leg' : 'e.g., Oil change + tire rotation, squeak from front left' }) +
       field('Preferred date', 'preferred_date', '', { type: 'date' }) +
       field('Notes', 'notes', '', { type: 'textarea', rows: 2, ph: 'Best time to call, drop-off details…' }) +
@@ -697,9 +703,10 @@
       '<button class="btn primary big wide shine" type="submit">Send request</button></form>';
     app.innerHTML = h;
     var form = $('#reqForm');
-    form.onsubmit = function (e) {
-      var ph = form.elements.phone.value.trim(), em = form.elements.email.value.trim();
-      if (!ph && !em) { e.preventDefault(); $('#contactHint').classList.add('err'); form.elements.phone.focus(); toast('Add a phone or an email', 'bad'); return; }
+    form.onsubmit = function () {
+      var name = form.elements.name.value.trim();
+      form.elements._subject.value = subjectBase + ' from ' + name;
+      form.elements._replyto.value = form.elements.email.value.trim();
       var btn = form.querySelector('[type=submit]'); btn.textContent = 'Sending…'; btn.disabled = true;
       setTimeout(function () { btn.disabled = false; btn.textContent = 'Send request'; }, 8000);
     };

@@ -61,7 +61,7 @@ Each vehicle, aircraft and tractor profile has a **Vault** card for the plate, V
 - Changing the password re-encrypts the vaults. Older copies in the Git history stay encrypted with the old password, so if you change it because the old one leaked, assume those old copies are readable.
 
 ## Request form
-Requests go through FormSubmit (free, no account) to the shop Gmail.
+Requests go through FormSubmit (free, no account) to the shop Gmail. Name, email, and the "what do you need" note are required; phone and preferred date are optional. After a request is sent, the customer sees a thank-you page and gets an auto-reply saying the request is in the system and on hold, and that they'll get an email to schedule a time.
 **The first request sends a one-time activation email to that inbox.** Click "Activate Form" in it; until you do, requests don't arrive.
 Note: the destination email is visible in the page source. FormSubmit can swap it for a random alias string after activation if you prefer.
 
