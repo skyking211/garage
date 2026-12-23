@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Small engine placeholder">
+  <rect width="800" height="600" fill="#14110c"/>
+  <rect x="180" y="250" width="440" height="140" rx="20" fill="#c4a15a"/>
+  <circle cx="250" cy="420" r="55" fill="#222"/>
+  <circle cx="550" cy="420" r="55" fill="#222"/>
+  <rect x="300" y="180" width="160" height="80" rx="12" fill="#8a8f96"/>
+  <text x="400" y="540" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#d6c99c">Tap Change photo</text>
+</svg>

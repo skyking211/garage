@@ -1,10 +1,13 @@
 {
-  "version": 2,
+  "version": 3,
   "shop": {
-    "name": "Skysailing work vehicles",
-    "owner": "Blue"
+    "name": "Skysailing Garage",
+    "owner": "Fox",
+    "ownerName": "Ryan \"Fox\" Loosveldt",
+    "area": "Warner Springs, CA",
+    "tagline": "Fix all things"
   },
-  "updated": "2026-10-06",
+  "updated": "2026-12-23",
   "vehicles": [
     {
       "id": "enclave-2022",
@@ -752,7 +755,8 @@
       "todos": [],
       "photoSm": "images/sgs-126/owl-640.webp",
       "photoFallback": "images/glider.svg",
-      "photoStyle": "photo"
+      "photoStyle": "photo",
+      "customerId": "skysailing"
     },
     {
       "id": "eagle",
@@ -1038,7 +1042,8 @@
         }
       ],
       "log": [],
-      "todos": []
+      "todos": [],
+      "customerId": "skysailing"
     },
     {
       "id": "ford-445c",
@@ -2078,6 +2083,240 @@
           "done": false
         }
       ]
+    },
+    {
+      "id": "lg-wm5500hva",
+      "category": "appliance",
+      "customerId": "snelsons",
+      "name": "LG washer",
+      "subtitle": "Front-load washer on a pedestal",
+      "requestTitle": "LG WM5500HVA washer",
+      "year": null,
+      "make": "LG",
+      "model": "WM5500HVA",
+      "color": "Graphite Steel",
+      "colorHex": "#8b9096",
+      "engine": "Inverter Direct Drive",
+      "photo": "images/lg-washer/washer-960.webp",
+      "photoSm": "images/lg-washer/washer-480.webp",
+      "photoFallback": "images/appliance.svg",
+      "photoStyle": "photo",
+      "photoAlt": "LG WM5500HVA front-load washer on a pedestal",
+      "photoCredit": "credit-washer",
+      "specs": [
+        {
+          "label": "Model",
+          "value": "WM5500HVA",
+          "note": "Confirmed. Serial number stays in the Vault.",
+          "status": "owner"
+        },
+        {
+          "label": "Type",
+          "value": "Front-load washer on a pedestal",
+          "status": "from photo"
+        },
+        {
+          "label": "Motor",
+          "value": "Inverter Direct Drive",
+          "source": "lg-wm5500",
+          "status": "verified"
+        },
+        {
+          "label": "Color",
+          "value": "Graphite Steel",
+          "source": "lg-wm5500",
+          "status": "verified"
+        },
+        {
+          "label": "Capacity (US spec sheet)",
+          "value": "4.5 cu. ft.",
+          "source": "lg-wm5500",
+          "status": "verified"
+        },
+        {
+          "label": "Matching dryer",
+          "value": "",
+          "note": "Dryer model still TBD. Do not guess from the matching-dryer list until the data plate is confirmed."
+        }
+      ],
+      "schedule": [
+        {
+          "id": "tubclean",
+          "task": "Tub Clean cycle",
+          "everyMonths": 1,
+          "basis": "LG lists a Tub Clean cycle on the WM5500HVA. Monthly is a shop planning interval, not a factory mandate.",
+          "source": "lg-wm5500",
+          "status": "unverified"
+        },
+        {
+          "id": "gasket",
+          "task": "Wipe door gasket and detergent drawer",
+          "everyMonths": 1,
+          "basis": "Keeps the front-load gasket from holding moisture. Shop planning interval.",
+          "status": "unverified"
+        }
+      ],
+      "parts": [],
+      "log": [],
+      "todos": [
+        {
+          "id": "t-serial",
+          "text": "Put the washer serial number in the encrypted Vault",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "lg-dryer-snelsons",
+      "category": "appliance",
+      "customerId": "snelsons",
+      "name": "LG dryer",
+      "subtitle": "Matching LG dryer, model TBD",
+      "requestTitle": "LG dryer",
+      "year": null,
+      "make": "LG",
+      "model": "",
+      "color": "",
+      "engine": "",
+      "photo": "images/dryer-placeholder.svg",
+      "photoFallback": "images/dryer-placeholder.svg",
+      "photoStyle": "photo",
+      "photoAlt": "LG dryer, model TBD, photo coming soon",
+      "specs": [
+        {
+          "label": "Model",
+          "value": "",
+          "note": "Model TBD. Confirm from the data plate. Serial number goes in the Vault."
+        },
+        {
+          "label": "Type",
+          "value": "Matching LG dryer",
+          "status": "owner"
+        },
+        {
+          "label": "Fuel (electric or gas)",
+          "value": "",
+          "note": "add once confirmed"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "lint",
+          "task": "Clean lint screen and check vent",
+          "everyMonths": 1,
+          "basis": "Shop planning interval until the model is confirmed.",
+          "status": "unverified"
+        }
+      ],
+      "parts": [],
+      "log": [],
+      "todos": [
+        {
+          "id": "t-model",
+          "text": "Confirm dryer model from the data plate",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "wrmf3636rz00",
+      "category": "appliance",
+      "name": "Kitchen fridge",
+      "subtitle": "Whirlpool French-door WRMF3636RZ00",
+      "requestTitle": "Whirlpool WRMF3636RZ00 fridge",
+      "year": null,
+      "make": "Whirlpool",
+      "model": "WRMF3636RZ00",
+      "color": "Fingerprint-resistant stainless",
+      "colorHex": "#c5ccd3",
+      "engine": "",
+      "photo": "images/fridge-placeholder.svg",
+      "photoFallback": "images/fridge-placeholder.svg",
+      "photoStyle": "photo",
+      "photoAlt": "Whirlpool WRMF3636RZ00 French-door refrigerator, photo coming soon",
+      "specs": [
+        {
+          "label": "Model",
+          "value": "WRMF3636RZ00",
+          "note": "Owner home fridge. Serial number goes in the Vault.",
+          "status": "owner"
+        },
+        {
+          "label": "Style",
+          "value": "36-inch French-door, bottom freezer, exterior water dispenser",
+          "source": "whirlpool-wrmf",
+          "status": "verified"
+        },
+        {
+          "label": "Water filter (owner note)",
+          "value": "everydrop Filter 4, EDR4RXD1 / W11486187",
+          "note": "Owner listed Filter 4. Parts lookups for WRMF3636RZ00 often list everydrop Filter A (EDRARXD1), and W11486187 appears on Filter A cross-reference lists. Read the filter currently in the fridge before ordering.",
+          "status": "to check"
+        },
+        {
+          "label": "Filter interval",
+          "value": "About every 6 months, or when the indicator says so",
+          "source": "whirlpool-filters",
+          "status": "verified"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "waterfilter",
+          "task": "Replace water filter",
+          "everyMonths": 6,
+          "basis": "Whirlpool: replace about every 6 months, when the indicator light turns on, or as needed.",
+          "source": "whirlpool-filters",
+          "status": "verified"
+        },
+        {
+          "id": "coils",
+          "task": "Clean condenser area / check door seals",
+          "everyMonths": 12,
+          "basis": "Shop planning interval.",
+          "status": "unverified"
+        }
+      ],
+      "parts": [
+        {
+          "id": "p-filter",
+          "category": "Water filter",
+          "name": "Refrigerator water filter",
+          "qty": "1",
+          "numbers": [
+            {
+              "brand": "everydrop",
+              "number": "EDR4RXD1",
+              "status": "unverified",
+              "note": "Owner listed Filter 4. Confirm the filter currently installed.",
+              "source": "everydrop-4"
+            },
+            {
+              "brand": "Whirlpool",
+              "number": "W11486187",
+              "status": "to check",
+              "note": "Owner listed this number with Filter 4. Parts lists also show W11486187 as a Filter A (EDRARXD1) cross-reference.",
+              "source": "filtersfast-wrmf"
+            },
+            {
+              "brand": "everydrop",
+              "number": "EDRARXD1",
+              "status": "to check",
+              "note": "Filter A. Several parts lookups list this for WRMF3636RZ00. Confirm on the fridge before buying.",
+              "source": "filtersfast-wrmf"
+            }
+          ],
+          "buy": "Whirlpool WRMF3636RZ00 water filter"
+        }
+      ],
+      "log": [],
+      "todos": [
+        {
+          "id": "t-filter",
+          "text": "Read the installed water filter label and confirm Filter 4 vs Filter A",
+          "done": false
+        }
+      ]
     }
   ],
   "sources": {
@@ -2280,6 +2519,26 @@
     "champion-av33": {
       "title": "Champion Aerospace application guide AV33 — oil filters by aircraft (IO-540-G & K: CH48110-1 in other airframes)",
       "url": "https://www.championaerospace.com/wp-content/uploads/2022/06/AV33-20141.pdf"
+    },
+    "lg-wm5500": {
+      "title": "LG WM5500H_A spec sheet — 4.5 cu. ft. front-load washer, Inverter Direct Drive, Graphite Steel WM5500HVA",
+      "url": "https://www.lg.com/us/support/products/documents/WM5500H_A_spec_sheet.pdf"
+    },
+    "whirlpool-wrmf": {
+      "title": "Whirlpool WRMF3636RZ — 36-inch French-door refrigerator, 25 cu. ft.",
+      "url": "https://www.whirlpool.com/kitchen/refrigeration/refrigerators/french-door/p.36-inch-wide-french-door-bottom-mount-refrigerator-25-cu.-ft.wrmf3636rz.html"
+    },
+    "whirlpool-filters": {
+      "title": "Whirlpool — approved refrigerator water filters and 6-month replacement guidance",
+      "url": "https://www.whirlpool.com/kitchen/refrigeration/water-filters.html"
+    },
+    "everydrop-4": {
+      "title": "everydrop Filter 4 (EDR4RXD1) product page",
+      "url": "https://www.whirlpool.com/accessories/kitchen-accessories/refrigerator/p.everydrop-refrigerator-water-filter-4-edr4rxd1-pack-of-1.edr4rxd1.html"
+    },
+    "filtersfast-wrmf": {
+      "title": "Filters Fast — WRMF3636RZ00 parts lookup (lists everydrop Filter A EDRARXD1)",
+      "url": "https://www.filtersfast.com/models/wrmf3636rz00"
     }
   },
   "credits": {
@@ -2327,6 +2586,37 @@
     "credit-eagle": {
       "text": "Eagle photo: the owner's own photo.",
       "links": []
+    },
+    "credit-washer": {
+      "text": "LG washer photo: the owner's own photo. Resized for the web, with metadata removed.",
+      "links": []
+    },
+    "credit-snelsons": {
+      "text": "The Snelsons family photo: provided for their customer profile. Resized for the web, with metadata removed.",
+      "links": []
     }
-  }
+  },
+  "customers": [
+    {
+      "id": "skysailing",
+      "name": "Skysailing",
+      "role": "customer",
+      "room": "hangar",
+      "note": "Glider school in Warner Springs. Public name only. Contact details go in this customer Vault.",
+      "photo": "images/sgs-126/owl-1280.webp",
+      "photoSm": "images/sgs-126/owl-640.webp",
+      "photoAlt": "Skysailing"
+    },
+    {
+      "id": "snelsons",
+      "name": "The Snelsons",
+      "role": "customer",
+      "room": "kitchen",
+      "note": "Kitchen customers. Public nickname only. Contact details go in this customer Vault.",
+      "photo": "images/snelsons/family-960.webp",
+      "photoSm": "images/snelsons/family-480.webp",
+      "photoAlt": "The Snelsons",
+      "photoCredit": "credit-snelsons"
+    }
+  ]
 }
