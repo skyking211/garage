@@ -18,7 +18,7 @@
     <p class="kicker">Request sent</p>
     <h1 class="display chrome">It's in the system and on hold.</h1>
     <p class="lede">You'll get an email from us when we're ready to schedule a time.</p>
-    <p><a class="btn primary big" id="back" href="./#/">Back to the garage</a></p>
+    <p><a class="btn primary big" id="back" href="./#/">Back to the porch</a></p>
   </section>
 </main>
 <script>
@@ -27,6 +27,8 @@
     if (id && /^[a-z0-9-]+$/i.test(id)) document.getElementById('back').href = './#/v/' + encodeURIComponent(id);
     if (id && /sgs|glider|aircraft|eagle/i.test(id)) document.body.dataset.theme = 'sky';
     else if (id && /tractor|445c|ford-4|backhoe|lil-red/i.test(id)) document.body.dataset.theme = 'tractor';
+    else if (id && /washer|dryer|fridge|wrmf|lg-/i.test(id)) document.body.dataset.theme = 'kitchen';
+    else document.body.dataset.theme = 'porch';
   })();
 </script>
 </body>

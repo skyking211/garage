@@ -77,11 +77,17 @@
   function normalize(d) {
     if (!d || typeof d !== 'object') throw new Error('Not a garage file');
     if (!Array.isArray(d.vehicles)) throw new Error('Missing "vehicles" list');
+    var CATS = { vehicle: 1, aircraft: 1, tractor: 1, appliance: 1, other: 1 };
     d.vehicles.forEach(function (v) {
-      v.category = v.category === 'aircraft' || v.category === 'tractor' ? v.category : 'vehicle';
+      v.category = CATS[v.category] ? v.category : 'vehicle';
       ['specs', 'schedule', 'parts', 'log', 'todos'].forEach(function (k) { if (!Array.isArray(v[k])) v[k] = []; });
     });
     d.vehicles.forEach(function (v) { if (v.vault !== undefined && v.vault !== null && (typeof v.vault !== 'object' || typeof v.vault.ct !== 'string')) delete v.vault; });
+    if (!Array.isArray(d.customers)) d.customers = [];
+    d.customers.forEach(function (c) {
+      if (c.vault !== undefined && c.vault !== null && (typeof c.vault !== 'object' || typeof c.vault.ct !== 'string')) delete c.vault;
+    });
+    d.shop = d.shop || {};
     d.sources = d.sources || {}; d.credits = d.credits || {};
     return d;
   }
@@ -155,8 +161,14 @@
       if (mv.category === 'tractor' && (tv.hours || 0) > (mv.hours || 0)) { mv.hours = tv.hours; mv.meterDate = tv.meterDate; }
       if (mv.category === 'aircraft' && (tv.totalTime || 0) > (mv.totalTime || 0)) { mv.totalTime = tv.totalTime; mv.tach = tv.tach; mv.meterDate = tv.meterDate; }
     });
+    m.customers = mergeArr(m.customers || [], theirs.customers || []);
+    (theirs.customers || []).forEach(function (tc) {
+      var mc = (m.customers || []).filter(function (c) { return c.id === tc.id; })[0];
+      if (mc && mc.vault === undefined && tc.vault) mc.vault = tc.vault;
+    });
     m.sources = Object.assign({}, theirs.sources || {}, m.sources || {});
     m.credits = Object.assign({}, theirs.credits || {}, m.credits || {});
+    if (theirs.shop && !m.shop) m.shop = theirs.shop;
     return m;
   }
 

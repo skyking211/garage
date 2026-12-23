@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Customer photo placeholder">
+  <rect width="800" height="600" fill="#1a1420"/>
+  <circle cx="400" cy="230" r="90" fill="#c9b7a4"/>
+  <ellipse cx="400" cy="430" rx="150" ry="90" fill="#c9b7a4"/>
+  <text x="400" y="560" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#e8d7c4">Photo coming soon</text>
+</svg>

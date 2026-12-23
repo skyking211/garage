@@ -13,12 +13,15 @@
   function daysBetween(a, b) { return Math.round((b - a) / DAY); }
   function isAir(v) { return v.category === 'aircraft'; }
   function isTractor(v) { return v.category === 'tractor'; }
+  function isAppliance(v) { return v.category === 'appliance'; }
+  function isOther(v) { return v.category === 'other'; }
   // Aircraft and tractors run on an hour meter; vehicles on an odometer.
-  function hrsBased(v) { return isAir(v) || isTractor(v); }
-  function meterOf(entry, v) { var x = isAir(v) ? entry.totalTime : isTractor(v) ? entry.hours : entry.mileage; return (x === '' || x == null || isNaN(+x)) ? null : +x; }
-  function currentMeter(v) { var x = isAir(v) ? v.totalTime : isTractor(v) ? v.hours : v.mileage; return (x === '' || x == null || isNaN(+x)) ? null : +x; }
+  // Small engines use hours when a meter is recorded. Appliances are calendar-based.
+  function hrsBased(v) { return isAir(v) || isTractor(v) || (isOther(v) && v.hours != null && v.hours !== ''); }
+  function meterOf(entry, v) { var x = isAir(v) ? entry.totalTime : (isTractor(v) || isOther(v)) ? entry.hours : entry.mileage; return (x === '' || x == null || isNaN(+x)) ? null : +x; }
+  function currentMeter(v) { var x = isAir(v) ? v.totalTime : (isTractor(v) || isOther(v)) ? v.hours : v.mileage; return (x === '' || x == null || isNaN(+x)) ? null : +x; }
   function currentDate(v) { return hrsBased(v) ? v.meterDate : v.mileageDate; }
-  function unit(v) { return hrsBased(v) ? 'hrs' : 'mi'; }
+  function unit(v) { return hrsBased(v) ? 'hrs' : isAppliance(v) ? '' : 'mi'; }
 
   /* Known readings (date, value) sorted by date. */
   function readings(v) {
@@ -69,7 +72,8 @@
     var last = lastFor(v, item.id);
     r.last = last;
     // Known task whose interval hasn't been verified yet (hour-meter units): track whether it was ever logged.
-    if (!every && !months && !item.once && item.intervalUnverified && air) { r.status = last ? 'done' : 'notlogged'; if (last) { r.lastMeter = meterOf(last, v); } return r; }
+    var calendar = isAppliance(v) || (isOther(v) && !hrsBased(v));
+    if (!every && !months && !item.once && item.intervalUnverified && (air || calendar)) { r.status = last ? 'done' : 'notlogged'; if (last) { r.lastMeter = meterOf(last, v); } return r; }
     if (!every && !months && !item.once) { r.status = 'na'; return r; }
     var cur = currentMeter(v);
     var baseDate, baseMeter = null;
@@ -81,7 +85,7 @@
       if (item.once) { r.status = 'done'; return r; }
     } else {
       r.noRecord = true;
-      if (air || item.once) { r.status = 'notlogged'; return r; }
+      if (air || calendar || item.once) { r.status = 'notlogged'; return r; }
       if (!v.inServiceDate) { r.status = 'unknown'; return r; }
       baseDate = parseDate(v.inServiceDate); baseMeter = 0; r.assumedStart = true;
     }

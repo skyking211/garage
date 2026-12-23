@@ -67,7 +67,10 @@
   var SUGGEST = {
     vehicle: ['License plate', 'VIN', 'Registration exp.', 'Insurance policy #', 'Insurance company', 'Key/fob code', 'Notes'],
     aircraft: ['N-number', 'Serial #', 'Registration exp.', 'Insurance policy #', 'ELT/Transponder codes', 'Notes'],
-    tractor: ['Serial # (engine/tractor)', 'PIN', 'Insurance policy #', 'Key code', 'Notes']
+    tractor: ['Serial # (engine/tractor)', 'PIN', 'Insurance policy #', 'Key code', 'Notes'],
+    appliance: ['Serial #', 'Model / data plate notes', 'Install date', 'Notes'],
+    other: ['Serial #', 'Hour meter notes', 'Notes'],
+    customer: ['Phone', 'Email', 'Home address', 'Notes']
   };
   var sessions = {};     // vehicle id -> { key, salt, iter, fields: [{label, value, custom}], saved, show: {} }
   var sitePw = null;     // shared mode only: kept in memory while unlocked so other vaults can open; cleared on lock
@@ -75,8 +78,17 @@
   var mounted = null, H = null;  // H = helpers from app.js: { save, toast }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function find(d, id) { return ((d && d.vehicles) || []).filter(function (x) { return x.id === id; })[0]; }
-  function cat(v) { return v && (v.category === 'aircraft' || v.category === 'tractor') ? v.category : 'vehicle'; }
+  function find(d, id) {
+    var v = ((d && d.vehicles) || []).filter(function (x) { return x.id === id; })[0];
+    if (v) return v;
+    return ((d && d.customers) || []).filter(function (x) { return x.id === id; })[0];
+  }
+  function cat(v) {
+    if (v && !v.category && (v.role || v.name)) return 'customer';
+    var c = v && v.category;
+    return c === 'aircraft' || c === 'tractor' || c === 'appliance' || c === 'other' ? c : 'vehicle';
+  }
+  function vaultHolders(d) { return ((d && d.vehicles) || []).concat((d && d.customers) || []); }
   function shared() { return !window.Store || !Store.data || Store.data.vaultShared !== false; }
   function hasVault(v) { return !!(v && v.vault && typeof v.vault === 'object'); }
   function anyUnlocked() { return Object.keys(sessions).length > 0 || !!sitePw; }
@@ -112,7 +124,7 @@
     }, function (e) { if (e.wrong) failed(); throw e; });
   }
   function unlockOthers(pw, skip) {
-    Store.data.vehicles.forEach(function (o) {
+    vaultHolders(Store.data).forEach(function (o) {
       if (o.id === skip || !hasVault(o) || sessions[o.id]) return;
       openBlob(o.vault, pw).then(function (r) { if (sitePw === pw && !sessions[o.id]) sessions[o.id] = makeSession(o, r.key, r.salt, r.iter, r.data); }, function () { /* different password: stays locked */ });
     });
@@ -138,7 +150,7 @@
   function changePassword(v, cur, next) {
     return openBlob(v.vault, cur).then(function () {
       fails = 0;
-      var targets = shared() ? Store.data.vehicles.filter(hasVault) : [v], skipped = [];
+      var targets = shared() ? vaultHolders(Store.data).filter(hasVault) : [v], skipped = [];
       return Promise.all(targets.map(function (o) {
         var have = sessions[o.id] ? Promise.resolve(sessions[o.id])
           : openBlob(o.vault, cur).then(function (r) { return makeSession(o, r.key, r.salt, r.iter, r.data); }, function () { skipped.push(o.name); return null; });
@@ -222,9 +234,9 @@
   }
 
   function renderLocked(el, v) {
-    var air = cat(v) === 'aircraft', trac = cat(v) === 'tractor';
+    var air = cat(v) === 'aircraft', trac = cat(v) === 'tractor', appl = cat(v) === 'appliance', cust = cat(v) === 'customer';
     el.innerHTML = head('locked', 'Locked · AES-256') +
-      '<p class="small">' + (air ? 'N-number, serial, registration, insurance, ELT/transponder codes.' : trac ? 'Tractor and engine serials, PIN, insurance, key code.' : 'Plate, VIN, registration, insurance, key code.') + ' Encrypted on your phone before it’s saved. The public repo only holds scrambled text.</p>' +
+      '<p class="small">' + (cust ? 'Phone, email, home address.' : appl ? 'Serial number and data-plate notes.' : air ? 'N-number, serial, registration, insurance, ELT/transponder codes.' : trac ? 'Tractor and engine serials, PIN, insurance, key code.' : 'Plate, VIN, registration, insurance, key code.') + ' Encrypted on your phone before it’s saved. The public repo only holds scrambled text.</p>' +
       '<form class="form vault-form" data-vunlock>' + USER +
       '<div class="field"><label for="vpw-' + esc(v.id) + '">' + (shared() ? 'Vault password' : 'Vault password for ' + esc(v.name)) + '</label><input id="vpw-' + esc(v.id) + '" type="password" name="pw" autocomplete="current-password" autocapitalize="off" spellcheck="false" required></div>' +
       '<button class="btn primary big vault-go" type="submit">' + ICO_OPEN + 'Unlock</button></form>' +
@@ -254,9 +266,9 @@
   }
 
   function renderSetup(el, v) {
-    var others = Store.data.vehicles.filter(function (o) { return o.id !== v.id && hasVault(o); });
+    var others = vaultHolders(Store.data).filter(function (o) { return o.id !== v.id && hasVault(o); });
     var useSite = shared() && others.length > 0;
-    var h = head('empty', 'Not set up') + '<p class="small">Keep the ' + (cat(v) === 'aircraft' ? 'N-number, serial, registration and insurance' : cat(v) === 'tractor' ? 'tractor serial, engine serial, PIN and insurance' : 'plate, VIN, registration and insurance') + ' here. It’s encrypted with your password before it’s saved, so the public repo only sees scrambled text.</p>';
+    var h = head('empty', 'Not set up') + '<p class="small">Keep the ' + (cat(v) === 'customer' ? 'phone, email and home address' : cat(v) === 'appliance' ? 'serial number' : cat(v) === 'aircraft' ? 'N-number, serial, registration and insurance' : cat(v) === 'tractor' ? 'tractor serial, engine serial, PIN and insurance' : 'plate, VIN, registration and insurance') + ' here. It’s encrypted with your password before it’s saved, so the public repo only sees scrambled text.</p>';
     if (!setupOpen[v.id]) {
       el.innerHTML = h + '<button class="btn primary big vault-go" type="button" data-vstart>' + ICO_LOCK + (useSite ? 'Set up vault' : 'Set vault password') + '</button>';
       el.querySelector('[data-vstart]').onclick = function () { setupOpen[v.id] = true; render(); var i = el.querySelector('input[type=password]'); if (i) i.focus(); };
@@ -381,7 +393,7 @@
 
   /* ---------- settings panel ---------- */
   function settingsHtml() {
-    var n = (Store.data.vehicles || []).filter(hasVault).length;
+    var n = vaultHolders(Store.data).filter(hasVault).length;
     return '<section class="panel reveal-up" id="vaultSettings"><div class="panel-head"><h2 class="vault-title"><span class="vault-ico">' + ICO_LOCK + '</span>Vault</h2><span class="badge ghost">' + n + ' vault' + (n === 1 ? '' : 's') + '</span></div>' +
       '<p class="small">Each profile has an encrypted Vault for the plate, VIN, N-number, serial and insurance. Encryption happens on your phone (AES-256, key made from your password with PBKDF2 600,000 rounds). The password is never saved. Lose it and the vault has to be erased and re-entered.</p>' +
       '<label class="vchk"><input type="checkbox" id="vaultShared"' + (shared() ? ' checked' : '') + '> One password for every vault (recommended)</label>' +

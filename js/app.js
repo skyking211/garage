@@ -18,16 +18,34 @@
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return [].slice.call((root || document).querySelectorAll(sel)); }
   function vehicle(id) { return (Store.data.vehicles || []).filter(function (v) { return v.id === id; })[0]; }
+  function customer(id) { return (Store.data.customers || []).filter(function (c) { return c.id === id; })[0]; }
+  function machinesFor(cid) { return (Store.data.vehicles || []).filter(function (v) { return v.customerId === cid; }); }
   function isAir(v) { return v && v.category === 'aircraft'; }
   function isTractor(v) { return v && v.category === 'tractor'; }
-  function catOf(v) { return v && (v.category === 'aircraft' || v.category === 'tractor') ? v.category : 'vehicle'; }
-  function usesHours(v) { return isAir(v) || isTractor(v); }  // hour meter instead of odometer
-  /* Per-section wording and routes. vehicle = Garage, aircraft = Sky Sailing, tractor = Tractors. */
+  function isAppliance(v) { return v && v.category === 'appliance'; }
+  function isOther(v) { return v && v.category === 'other'; }
+  function catOf(v) {
+    var c = v && v.category;
+    return c === 'aircraft' || c === 'tractor' || c === 'appliance' || c === 'other' ? c : 'vehicle';
+  }
+  function usesHours(v) { return isAir(v) || isTractor(v) || (isOther(v) && v.hours != null && v.hours !== ''); }
+  function usesCalendar(v) { return isAppliance(v) || (isOther(v) && !usesHours(v)); }
+  /* Per-room wording and routes. The house: porch, garage, barn, hangar, kitchen, shed, guest book. */
   var CAT = {
-    vehicle: { route: '#/', home: 'Garage', noun: 'vehicle', kicker: 'Vehicle', theme: 'garage', chip: '', add: 'Add vehicle', color: '#07090c' },
-    aircraft: { route: '#/sky', home: 'Sky Sailing', noun: 'aircraft', kicker: 'Glider', theme: 'sky', chip: 'Glider', add: 'Add aircraft', color: '#0a2340' },
-    tractor: { route: '#/tractors', home: 'Tractors', noun: 'machine', kicker: 'Tractor', theme: 'tractor', chip: 'Tractor', add: 'Add tractor', color: '#0d0b05' }
+    vehicle: { route: '#/garage', home: 'Garage', noun: 'vehicle', kicker: 'Vehicle', theme: 'garage', chip: '', add: 'Add vehicle', color: '#07090c', tab: 'garage' },
+    aircraft: { route: '#/sky', home: 'Hangar', noun: 'aircraft', kicker: 'Glider', theme: 'sky', chip: 'Glider', add: 'Add aircraft', color: '#0a2340', tab: 'sky' },
+    tractor: { route: '#/tractors', home: 'Barn', noun: 'machine', kicker: 'Tractor', theme: 'tractor', chip: 'Tractor', add: 'Add tractor', color: '#0d0b05', tab: 'tractor' },
+    appliance: { route: '#/kitchen', home: 'Kitchen', noun: 'appliance', kicker: 'Appliance', theme: 'kitchen', chip: 'Appliance', add: 'Add appliance', color: '#1a120c', tab: 'kitchen' },
+    other: { route: '#/shed', home: 'Shed', noun: 'machine', kicker: 'Small engine', theme: 'shed', chip: 'Shed', add: 'Add machine', color: '#12140c', tab: 'shed' }
   };
+  var ROOMS = [
+    { id: 'garage', route: '#/garage', name: 'Garage', blurb: 'Cars, trucks, the Enclave', cat: 'vehicle', theme: 'garage' },
+    { id: 'barn', route: '#/tractors', name: 'Barn', blurb: 'Tractors and equipment', cat: 'tractor', theme: 'tractor' },
+    { id: 'hangar', route: '#/sky', name: 'Hangar', blurb: 'Owl, Eagle, aircraft', cat: 'aircraft', theme: 'sky' },
+    { id: 'kitchen', route: '#/kitchen', name: 'Kitchen', blurb: 'Washers, dryers, fridges', cat: 'appliance', theme: 'kitchen' },
+    { id: 'shed', route: '#/shed', name: 'Shed', blurb: 'Mowers, carts, welders', cat: 'other', theme: 'shed' },
+    { id: 'guestbook', route: '#/guestbook', name: 'Guest Book', blurb: 'Customer pages', cat: '', theme: 'porch' }
+  ];
   function catInfo(v) { return CAT[catOf(v)]; }
   function isPowered(v) { return isAir(v) && !!v.powered; }  // powered aircraft (engine, Hobbs) vs glider
   function kickerFor(v) { return isPowered(v) ? 'Powered aircraft' : catInfo(v).kicker; }
@@ -35,12 +53,13 @@
   function ttLabel(v) { return isPowered(v) ? 'Hobbs / total time (hrs)' : 'Total time (hrs)'; }
   function ymm(v) { return [v.year, v.make, v.model].filter(Boolean).join(' '); }
   function img(src) { return (src && Store.cachedImage(src)) || src || null; }
-  function placeholderFor(v) { return isAir(v) ? 'images/glider.svg' : isTractor(v) ? 'images/tractor.svg' : 'images/car-placeholder.svg'; }
+  function placeholderFor(v) { return isAir(v) ? 'images/glider.svg' : isTractor(v) ? 'images/tractor.svg' : isAppliance(v) ? 'images/appliance.svg' : isOther(v) ? 'images/small-engine.svg' : 'images/car-placeholder.svg'; }
   function srcFor(v) { return img(v.photo) || placeholderFor(v); }
   function isPhoto(v) { return v.photoStyle === 'photo'; }  // a real photo (not a cut-out): show full-bleed, no turntable
   function fallbackAttr(v) { return ' onerror="this.onerror=null;this.removeAttribute(\'srcset\');this.src=\'' + esc(v.photoFallback || placeholderFor(v)) + '\'"'; }
   function photoAlt(v) { return v.photoAlt || (v.name + (ymm(v) ? ', ' + ymm(v) : '')); }
-  function unitWord(v) { return usesHours(v) ? 'hrs' : 'mi'; }
+  function unitWord(v) { return usesHours(v) ? 'hrs' : usesCalendar(v) ? '' : 'mi'; }
+  function shopOwner() { return (Store.data.shop && Store.data.shop.owner) || 'Fox'; }
 
   var toastEl = document.getElementById('toast'), toastT;
   function toast(msg, kind) {
@@ -159,7 +178,7 @@
       if (ann) return { cls: pillClass(ann.status), text: 'Annual ' + statusLabel(ann, v).toLowerCase() };
       return { cls: 'muted', text: 'Nothing logged yet' };
     }
-    if (isTractor(v)) {
+    if (isTractor(v) || isAppliance(v) || isOther(v)) {
       if (sum.counts.overdue) return { cls: 'bad', text: sum.counts.overdue + ' item' + (sum.counts.overdue > 1 ? 's' : '') + ' overdue' };
       if (sum.counts.soon) return { cls: 'warn', text: sum.counts.soon + ' due soon' };
       var anyLogged = sum.statuses.some(function (s) { return s.status !== 'notlogged' && s.status !== 'na'; });
@@ -184,8 +203,13 @@
       var tach = v.tach != null && v.tach !== '' ? ' · tach ' + num(v.tach) : '';
       return tt + tach;
     }
-    if (isTractor(v)) return v.hours != null && v.hours !== '' ? num(v.hours) + ' hrs' + (v.meterDate ? ' <span class="small">as of ' + fdate(v.meterDate) + '</span>' : '') : 'Hour meter: <span class="add-slot sm">add</span>';
+    if (isTractor(v) || isOther(v)) return v.hours != null && v.hours !== '' ? num(v.hours) + ' hrs' + (v.meterDate ? ' <span class="small">as of ' + fdate(v.meterDate) + '</span>' : '') : (isOther(v) ? 'Calendar service' : 'Hour meter: <span class="add-slot sm">add</span>');
+    if (isAppliance(v)) return v.model ? esc(v.model) : 'Model: <span class="add-slot sm">TBD</span>';
     return num(v.mileage) + ' mi' + (v.mileageNeedsUpdate ? ' <span class="flag">needs update</span>' : '');
+  }
+  function customerChip(v) {
+    var c = v.customerId && customer(v.customerId);
+    return c ? '<a class="cust-chip" href="#/c/' + encodeURIComponent(c.id) + '">' + esc(c.name) + '</a>' : '';
   }
 
   /* ---------------- routing ---------------- */
@@ -194,10 +218,12 @@
     return h.split('/').map(function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } });
   }
   function setTheme(cat) {
-    var c = CAT[cat] || CAT.vehicle;
-    document.body.dataset.theme = c.theme;
-    $$('.tab').forEach(function (t) { var on = t.dataset.tab === c.theme; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    document.querySelector('meta[name=theme-color]').setAttribute('content', c.color);
+    var theme = cat === 'porch' ? 'porch' : cat === 'guestbook' ? 'porch' : ((CAT[cat] && CAT[cat].theme) || 'garage');
+    var color = cat === 'porch' || cat === 'guestbook' ? '#120e0a' : ((CAT[cat] && CAT[cat].color) || '#07090c');
+    var tab = cat === 'porch' ? 'porch' : cat === 'guestbook' ? 'guestbook' : ((CAT[cat] && CAT[cat].tab) || 'garage');
+    document.body.dataset.theme = theme;
+    $$('.tab').forEach(function (t) { var on = t.dataset.tab === tab; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    document.querySelector('meta[name=theme-color]').setAttribute('content', color);
   }
   var lastRouteKey = '';
   function route() {
@@ -207,49 +233,202 @@
     lastRouteKey = key;
     var view = p[0] || '';
     try {
-      if (view === '' || view === 'garage') { setTheme('vehicle'); renderHome('vehicle'); }
-      else if (view === 'sky') { setTheme('aircraft'); renderHome('aircraft'); }
-      else if (view === 'tractors') { setTheme('tractor'); renderHome('tractor'); }
+      if (view === '' || view === 'porch' || view === 'home') { setTheme('porch'); renderPorch(); }
+      else if (view === 'garage' || view === 'vehicles') { setTheme('vehicle'); renderHome('vehicle'); }
+      else if (view === 'sky' || view === 'hangar') { setTheme('aircraft'); renderHome('aircraft'); }
+      else if (view === 'tractors' || view === 'barn') { setTheme('tractor'); renderHome('tractor'); }
+      else if (view === 'kitchen' || view === 'appliances') { setTheme('appliance'); renderKitchen(); }
+      else if (view === 'shed' || view === 'other') { setTheme('other'); renderHome('other'); }
+      else if (view === 'guestbook' || view === 'customers') { setTheme('guestbook'); renderGuestbook(); }
+      else if (view === 'c') { var cu = customer(p[1]); if (!cu) return notFound(); setTheme(cu.room === 'kitchen' ? 'appliance' : 'guestbook'); renderCustomer(cu); }
       else if (view === 'v') { var v = vehicle(p[1]); if (!v) return notFound(); setTheme(catOf(v)); renderProfile(v, p[2]); scrollTop = scrollTop && !p[2]; }
+      else if (view === 'request' && !p[1]) { setTheme('porch'); renderGeneralRequest(); }
       else if (view === 'request') { var rv = vehicle(p[1]); if (!rv) return notFound(); setTheme(catOf(rv)); renderRequest(rv); }
-      else if (view === 'settings') { renderSettings(); }
+      else if (view === 'settings') { setTheme('porch'); renderSettings(); }
       else if (view === 'search') { renderSearch(p.slice(1).join('/')); scrollTop = false; }
       else notFound();
     } catch (e) { console.error(e); app.innerHTML = '<section class="panel"><h2>Something broke</h2><pre class="small">' + esc(e.stack || e) + '</pre></section>'; }
     if (scrollTop) window.scrollTo(0, 0);
     if (view !== 'search') { var si = $('#searchInput'); if (document.activeElement !== si) si.value = ''; }
   }
-  function notFound() { app.innerHTML = '<section class="panel"><h2>Not found</h2><p><a class="btn" href="#/">Back to the garage</a></p></section>'; }
+  function notFound() { app.innerHTML = '<section class="panel"><h2>Not found</h2><p><a class="btn" href="#/">Back to the porch</a></p></section>'; }
   window.addEventListener('hashchange', route);
 
   /* ---------------- HOME ---------------- */
+  function roomNav(except) {
+    return '<nav class="room-hop" aria-label="Rooms">' + ROOMS.filter(function (r) { return r.id !== except; }).map(function (r) {
+      return '<a class="room-pill" href="' + r.route + '">' + esc(r.name) + '</a>';
+    }).join('') + '<a class="room-pill" href="#/">Porch</a></nav>';
+  }
+  function machineCard(v, i) {
+    var b = cardBadge(v);
+    return '<article class="card" style="--i:' + i + '">' +
+      '<a class="card-photo' + (isPhoto(v) ? ' is-photo' : '') + '" href="#/v/' + encodeURIComponent(v.id) + '" aria-label="Open ' + esc(v.name) + ' profile"><span class="card-spot"></span><img src="' + esc(srcFor(v)) + '"' +
+        (isPhoto(v) && v.photoSm && !Store.cachedImage(v.photo) ? ' srcset="' + esc(v.photoSm) + ' 480w, ' + esc(v.photo) + ' 960w" sizes="(min-width: 700px) 420px, 100vw"' : '') + ' alt="' + esc(photoAlt(v)) + '" loading="lazy"' + fallbackAttr(v) + '></a>' +
+      '<div class="card-body"><div class="card-top"><h2 class="card-name">' + nw(v.name) + '</h2>' + (chipFor(v) ? '<span class="cat-chip">' + chipFor(v) + '</span>' : '') + '</div>' +
+      customerChip(v) +
+      '<p class="card-ymm">' + esc(v.subtitle || ymm(v) || 'Year / make / model: add') + '</p>' +
+      '<p class="card-meter">' + meterLine(v) + '</p>' +
+      '<p class="badges"><span class="badge ' + b.cls + '">' + esc(b.text) + '</span>' + (b.extra ? '<span class="badge ghost">' + esc(b.extra) + '</span>' : '') + '</p>' +
+      '<div class="card-actions"><a class="btn primary big" href="#/v/' + encodeURIComponent(v.id) + '">Profile</a><a class="btn big" href="#/request/' + encodeURIComponent(v.id) + '">Request</a></div></div></article>';
+  }
+  function renderPorch() {
+    var shop = Store.data.shop || {};
+    var counts = {};
+    (Store.data.vehicles || []).forEach(function (v) { counts[v.category] = (counts[v.category] || 0) + 1; });
+    var html = '<section class="porch-hero reveal-up">' +
+      '<p class="kicker">' + esc(shop.area || 'Warner Springs, CA') + ' · ' + esc(shop.ownerName || 'Ryan "Fox" Loosveldt') + '</p>' +
+      '<h1 class="display chrome">' + esc(shop.name || 'Skysailing Garage') + '</h1>' +
+      '<p class="lede">A repair shop laid out like a house. Walk a room, open a machine, or ring the doorbell.</p>' +
+      '<div class="porch-actions"><a class="btn primary big shine doorbell" href="#/request">🔔 Request service</a><a class="btn big" href="#/guestbook">Guest Book</a></div>' +
+      '</section>' +
+      '<section class="house reveal-up" aria-label="House floor plan">' +
+      '<div class="house-roof">The house</div>' +
+      '<div class="house-grid">' +
+      ROOMS.map(function (r, i) {
+        var n = r.cat ? (counts[r.cat] || 0) : (Store.data.customers || []).length;
+        return '<a class="room-tile room-' + r.id + '" href="' + r.route + '" style="--i:' + i + '"><span class="room-ico" aria-hidden="true"></span><strong>' + esc(r.name) + '</strong><span>' + esc(r.blurb) + '</span><em>' + n + (r.cat ? '' : ' names') + '</em></a>';
+      }).join('') +
+      '</div></section>' +
+      '<section class="panel reveal-up"><h2>How a visit works</h2><p>Tap a room, open a machine, then use <b>Profile</b> or <b>Request</b>. Customer pages live in the Guest Book. Phones, emails, addresses, VINs, plates, serials and N-numbers stay in each profile’s encrypted Vault.</p></section>';
+    app.innerHTML = html;
+  }
+  function familyCard(c) {
+    var photo = img(c.photo) || 'images/family-placeholder.svg';
+    return '<article class="family-card reveal-up">' +
+      '<a class="family-frame" href="#/c/' + encodeURIComponent(c.id) + '">' +
+      '<img src="' + esc(photo) + '"' + (c.photoSm ? ' srcset="' + esc(c.photoSm) + ' 480w, ' + esc(c.photo) + ' 960w" sizes="(min-width: 700px) 420px, 100vw"' : '') + ' alt="' + esc(c.photoAlt || c.name) + '">' +
+      '</a><div class="family-body"><p class="kicker">Kitchen customers</p><h2 class="card-name">' + esc(c.name) + '</h2>' +
+      '<p class="lede">Washer and dryer on file. Tap the frame for their page.</p>' +
+      '<div class="card-actions"><a class="btn primary big" href="#/c/' + encodeURIComponent(c.id) + '">Profile</a><a class="btn big" href="#/request/' + encodeURIComponent((machinesFor(c.id)[0] || {}).id || '') + '">Request</a></div></div></article>';
+  }
+  function renderKitchen() {
+    var list = Store.data.vehicles.filter(function (v) { return v.category === 'appliance'; });
+    var snelsons = customer('snelsons');
+    var html = '<section class="intro reveal-up"><p class="kicker">Kitchen · ' + list.length + ' appliance' + (list.length === 1 ? '' : 's') + '</p>' +
+      '<h1 class="display chrome">Washers, dryers &amp; cold boxes</h1><p class="lede">Appliance repair lives here. Customer machines sit next to a framed family card.</p></section>';
+    html += roomNav('kitchen');
+    if (snelsons) html += familyCard(snelsons);
+    html += '<section class="cards">';
+    list.forEach(function (v, i) { html += machineCard(v, i); });
+    html += '<button class="card add-card" type="button" id="addUnit" style="--i:' + list.length + '"><span class="plus">+</span><span>Add appliance</span></button></section>';
+    app.innerHTML = html;
+    $('#addUnit').onclick = function () { unitForm('appliance'); };
+  }
+  function renderGuestbook() {
+    var list = Store.data.customers || [];
+    var html = '<section class="intro reveal-up"><p class="kicker">Guest Book · ' + list.length + '</p><h1 class="display chrome">Who we fix things for</h1>' +
+      '<p class="lede">Public pages use a first name or nickname only. Phones, emails and addresses stay in each customer Vault.</p></section>' + roomNav('guestbook') + '<section class="cards">';
+    list.forEach(function (c, i) {
+      var machines = machinesFor(c.id);
+      var photo = img(c.photo) || 'images/family-placeholder.svg';
+      html += '<article class="card family-mini" style="--i:' + i + '"><a class="card-photo is-photo" href="#/c/' + encodeURIComponent(c.id) + '"><img src="' + esc(photo) + '" alt="' + esc(c.photoAlt || c.name) + '"></a>' +
+        '<div class="card-body"><h2 class="card-name">' + esc(c.name) + '</h2><p class="card-ymm">' + machines.length + ' machine' + (machines.length === 1 ? '' : 's') + '</p>' +
+        '<div class="card-actions"><a class="btn primary big" href="#/c/' + encodeURIComponent(c.id) + '">Open page</a></div></div></article>';
+    });
+    html += '</section><p class="row-btns"><button class="btn" type="button" id="addCust">＋ Add customer</button></p>';
+    app.innerHTML = html;
+    $('#addCust').onclick = customerForm;
+  }
+  function renderCustomer(c) {
+    var machines = machinesFor(c.id);
+    var photo = img(c.photo) || 'images/family-placeholder.svg';
+    var h = '<nav class="crumbs"><a href="#/guestbook">‹ Guest Book</a></nav>' +
+      '<section class="profile-head reveal-up"><p class="kicker">Customer page</p><h1 class="display chrome">' + esc(c.name) + '</h1>' +
+      '<p class="lede">Public nickname only. Contact details belong in the Vault below.</p></section>' +
+      '<figure class="family-frame hero-family"><img src="' + esc(photo) + '"' + (c.photoSm ? ' srcset="' + esc(c.photoSm) + ' 480w, ' + esc(c.photo) + ' 960w" sizes="100vw"' : '') + ' alt="' + esc(c.photoAlt || c.name) + '"></figure>' +
+      '<section class="panel vault reveal-up" id="vault" aria-label="Encrypted vault"></section>' +
+      '<section class="intro"><p class="kicker">Their machines</p></section><section class="cards">';
+    machines.forEach(function (v, i) { h += machineCard(v, i); });
+    if (!machines.length) h += '<p class="empty">No machines linked yet. Add <code>customerId</code> on a machine in <code>data/garage.json</code>.</p>';
+    h += '</section><section class="panel reveal-up" id="history"><h2>Service history</h2>';
+    var jobs = [];
+    machines.forEach(function (v) { (v.log || []).forEach(function (e) { jobs.push({ v: v, e: e }); }); });
+    jobs.sort(function (a, b) { return a.e.date < b.e.date ? 1 : -1; });
+    if (!jobs.length) h += '<p class="empty">No jobs logged yet. Open a machine and tap Log service. Each job can hold the date, work done, parts, fluids, and what is next.</p>';
+    else {
+      h += '<ol class="log">';
+      jobs.forEach(function (j) {
+        h += '<li class="entry"><div class="entry-btn"><div class="entry-date"><strong>' + fdate(j.e.date) + '</strong><span class="entry-m">' + esc(j.v.name) + '</span></div>' +
+          '<p class="entry-svc">' + esc(j.e.service) + '</p>' +
+          (j.e.parts ? '<p class="small"><b>Parts:</b> ' + esc(j.e.parts) + '</p>' : '') +
+          (j.e.fluids ? '<p class="small"><b>Fluids:</b> ' + esc(j.e.fluids) + '</p>' : '') +
+          (j.e.next ? '<p class="small"><b>Next:</b> ' + esc(j.e.next) + '</p>' : '') +
+          (j.e.notes ? '<p class="small"><b>Notes:</b> ' + esc(j.e.notes) + '</p>' : '') + '</div></li>';
+      });
+      h += '</ol>';
+    }
+    h += '</section>';
+    app.innerHTML = h;
+    if (window.Vault) Vault.mount($('#vault'), c, { save: save, toast: toast });
+  }
+  function renderGeneralRequest() {
+    var next = new URL('thanks.html', location.href.split('#')[0]).href;
+    var h = '<nav class="crumbs"><a href="#/">‹ Porch</a></nav>' +
+      '<section class="request-head reveal-up"><div><p class="kicker">Doorbell</p><h1 class="display chrome">Request service</h1><p class="lede">Tell ' + esc(shopOwner()) + ' what you need. It goes straight to the shop inbox.</p></div></section>' +
+      '<form class="panel form request-form reveal-up" id="reqForm" action="https://formsubmit.co/' + FORM_EMAIL + '" method="POST">' +
+      '<input type="hidden" name="_subject" value="Garage request: doorbell">' +
+      '<input type="hidden" name="_template" value="table">' +
+      '<input type="hidden" name="_next" value="' + esc(next) + '">' +
+      '<input type="hidden" name="_captcha" value="true">' +
+      '<input type="hidden" name="_autoresponse" value="' + esc(REQUEST_AUTOREPLY) + '">' +
+      '<input type="hidden" name="_replyto" value="">' +
+      '<input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      field('Your name', 'name', '', { required: true, ph: 'First name or nickname', autocomplete: 'name' }) +
+      field('Email', 'email', '', { type: 'email', required: true, ph: 'you@example.com', autocomplete: 'email' }) +
+      field('Phone', 'phone', '', { type: 'tel', inputmode: 'tel', ph: '(555) 555-5555', hint: 'optional', autocomplete: 'tel' }) +
+      field('What do you need?', 'need', '', { type: 'textarea', required: true, rows: 4, ph: 'e.g., Washer not draining, fridge warm, tractor hours service' }) +
+      field('Preferred date', 'preferred_date', '', { type: 'date' }) +
+      field('Notes', 'notes', '', { type: 'textarea', rows: 2, ph: 'Best time to call, drop-off details…' }) +
+      '<p class="callout">Your request is emailed privately through FormSubmit. It is <strong>not</strong> saved on this public site.</p>' +
+      '<button class="btn primary big wide shine" type="submit">Send request</button></form>';
+    app.innerHTML = h;
+    wireRequestForm('Garage request: doorbell');
+  }
+  function wireRequestForm(subjectBase) {
+    var form = $('#reqForm');
+    form.onsubmit = function () {
+      var name = form.elements.name.value.trim();
+      form.elements._subject.value = subjectBase + ' from ' + name;
+      form.elements._replyto.value = form.elements.email.value.trim();
+      var btn = form.querySelector('[type=submit]'); btn.textContent = 'Sending…'; btn.disabled = true;
+      setTimeout(function () { btn.disabled = false; btn.textContent = 'Send request'; }, 8000);
+    };
+  }
+  function customerForm() {
+    openModal('<h2>Add customer</h2><form id="cf" class="form">' +
+      field('Public name', 'name', '', { required: true, ph: 'First name or nickname', hint: 'never a phone, email or address' }) +
+      PUBLIC_NOTE + '<div class="form-actions"><button class="btn primary big">Save</button></div></form>', function (b) {
+      $('#cf', b).onsubmit = function (ev) {
+        ev.preventDefault(); var f = formVals(ev.target);
+        if (!publicGuard([f.name], false)) return;
+        var rec = { id: slug(f.name), name: f.name.trim(), role: 'customer' };
+        if (customer(rec.id)) rec.id += '-' + Math.random().toString(36).slice(2, 5);
+        closeModal();
+        save(function (d) { d.customers = d.customers || []; d.customers.push(rec); }, 'Add customer ' + rec.name, 'Customer added');
+        location.hash = '#/c/' + encodeURIComponent(rec.id);
+      };
+    });
+  }
   function renderHome(cat) {
     var air = cat === 'aircraft';
     var list = Store.data.vehicles.filter(function (v) { return v.category === cat; });
     var html = '<section class="intro reveal-up">' +
-      (air ? '<p class="kicker">Sky Sailing · ' + list.length + ' aircraft</p><h1 class="display chrome">Ridge lift &amp; logbooks</h1><p class="lede">Annuals, ADs and squawks for the fleet. Tap an aircraft for its profile.</p>'
-           : cat === 'tractor' ? '<p class="kicker">Tractors · ' + list.length + ' machine' + (list.length === 1 ? '' : 's') + '</p><h1 class="display chrome">Hours, grease &amp; hydraulics</h1><p class="lede">Hour-meter service, filters and grease points. Tap a machine.</p>'
-           : '<p class="kicker">The Garage · ' + list.length + ' vehicle' + (list.length === 1 ? '' : 's') + '</p><h1 class="display chrome">Oil, iron &amp; elbow grease</h1><p class="lede">What’s due, what’s done, and the part numbers. Tap a card.</p>') +
-      '</section><section class="cards">';
-    list.forEach(function (v, i) {
-      var b = cardBadge(v);
-      html += '<article class="card" style="--i:' + i + '">' +
-        '<a class="card-photo' + (isPhoto(v) ? ' is-photo' : '') + '" href="#/v/' + encodeURIComponent(v.id) + '" aria-label="Open ' + esc(v.name) + ' profile"><span class="card-spot"></span><img src="' + esc(srcFor(v)) + '"' +
-          (isPhoto(v) && v.photoSm && !Store.cachedImage(v.photo) ? ' srcset="' + esc(v.photoSm) + ' 640w, ' + esc(v.photo) + ' 1280w" sizes="(min-width: 700px) 420px, 100vw"' : '') + ' alt="' + esc(photoAlt(v)) + '" loading="lazy"' + fallbackAttr(v) + '></a>' +
-        '<div class="card-body"><div class="card-top"><h2 class="card-name">' + nw(v.name) + '</h2>' + (chipFor(v) ? '<span class="cat-chip">' + chipFor(v) + '</span>' : '') + '</div>' +
-        '<p class="card-ymm">' + esc(v.subtitle || ymm(v) || 'Year / make / model: add') + '</p>' +
-        '<p class="card-meter">' + meterLine(v) + '</p>' +
-        '<p class="badges"><span class="badge ' + b.cls + '">' + esc(b.text) + '</span>' + (b.extra ? '<span class="badge ghost">' + esc(b.extra) + '</span>' : '') + '</p>' +
-        '<div class="card-actions"><a class="btn primary big" href="#/v/' + encodeURIComponent(v.id) + '">Profile</a><a class="btn big" href="#/request/' + encodeURIComponent(v.id) + '">Request</a></div></div></article>';
-    });
+      (air ? '<p class="kicker">Hangar · Sky Sailing · ' + list.length + ' aircraft</p><h1 class="display chrome">Ridge lift &amp; logbooks</h1><p class="lede">Annuals, ADs and squawks for the fleet. Tap an aircraft for its profile.</p>'
+           : cat === 'tractor' ? '<p class="kicker">Barn · Tractors · ' + list.length + ' machine' + (list.length === 1 ? '' : 's') + '</p><h1 class="display chrome">Hours, grease &amp; hydraulics</h1><p class="lede">Hour-meter service, filters and grease points. Tap a machine.</p>'
+           : cat === 'other' ? '<p class="kicker">Shed · ' + list.length + ' machine' + (list.length === 1 ? '' : 's') + '</p><h1 class="display chrome">Small engines &amp; odd jobs</h1><p class="lede">Mowers, golf carts, welders and anything else that needs fixing.</p>'
+           : '<p class="kicker">Garage · ' + list.length + ' vehicle' + (list.length === 1 ? '' : 's') + '</p><h1 class="display chrome">Oil, iron &amp; elbow grease</h1><p class="lede">What’s due, what’s done, and the part numbers. Tap a card.</p>') +
+      '</section>' + roomNav(cat === 'aircraft' ? 'hangar' : cat === 'tractor' ? 'barn' : cat === 'other' ? 'shed' : 'garage') + '<section class="cards">';
+    list.forEach(function (v, i) { html += machineCard(v, i); });
     html += '<button class="card add-card" type="button" id="addUnit" style="--i:' + list.length + '"><span class="plus">+</span><span>' + CAT[cat].add + '</span></button></section>';
+    if (cat === 'other' && !list.length) html = html.replace('</section>' + roomNav('shed'), '</section>' + roomNav('shed') + '<p class="empty">The Shed is ready. Add a mower, cart or welder when one comes in.</p>');
     app.innerHTML = html;
     $('#addUnit').onclick = function () { unitForm(cat); };
   }
 
   /* ---------------- PROFILE ---------------- */
   function renderProfile(v, section) {
-    var air = isAir(v), trac = isTractor(v), ci = catInfo(v), u = unitWord(v);
+    var air = isAir(v), trac = isTractor(v), appl = isAppliance(v), other = isOther(v), ci = catInfo(v), u = unitWord(v);
     var sum = S.summary(v), next = S.nextService(v);
     var h = '<nav class="crumbs"><a href="' + ci.route + '">‹ ' + ci.home + '</a></nav>';
     h += '<section class="profile-head reveal-up"><p class="kicker">' + kickerFor(v) + ' profile</p><h1 class="display chrome">' + nw(v.name) + '</h1>' +
@@ -260,8 +439,12 @@
     h += '<div class="photo-tools"><button class="btn small" id="changePhoto">📷 Change photo</button><button class="btn small" id="editUnit">✎ Edit details</button></div>';
 
     h += '<section class="grid2">';
-    h += '<div class="panel meter-panel reveal-up"><p class="kicker">' + (isPowered(v) ? 'Hobbs / total time · tach' : air ? 'Total time / tach' : trac ? 'Hour meter' : 'Odometer') + '</p>';
-    if (trac) {
+    h += '<div class="panel meter-panel reveal-up"><p class="kicker">' + (isPowered(v) ? 'Hobbs / total time · tach' : air ? 'Total time / tach' : trac || (other && usesHours(v)) ? 'Hour meter' : appl || other ? 'Service calendar' : 'Odometer') + '</p>';
+    if (appl || (other && !usesHours(v))) {
+      var lastJob = (v.log || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+      h += '<p class="meter-big">' + (lastJob ? fdate(lastJob.date) : '<span class="add-slot">add</span>') + '</p>' +
+        '<p class="small">' + (lastJob ? 'Last logged job' : 'Log a service to start the calendar.') + '</p>';
+    } else if (trac || other) {
       h += '<p class="meter-big">' + (v.hours != null && v.hours !== '' ? num(v.hours) + '<small> hrs</small>' : '<span class="add-slot">add</span><small> hours</small>') + '</p>' +
         '<p class="small">' + (v.meterDate ? 'as of ' + fdate(v.meterDate) : 'Read the hour meter on the dash and tap Update hours.') + '</p>';
     } else if (air) {
@@ -274,7 +457,7 @@
         h += '<p class="callout warn"><strong>Mileage needs an update.</strong> ' + (pc ? 'At the recent pace (~' + num(Math.round(pc.perMonth / 10) * 10) + ' mi/month) it could be around <strong>' + num(Math.round(pc.estimateNow(new Date()) / 100) * 100) + ' mi</strong> by now. The statuses below use the last recorded reading.' : '') + '</p>';
       }
     }
-    h += '<button class="btn primary big wide" id="editMeter">' + (air ? 'Update times' : trac ? 'Update hours' : 'Update mileage') + '</button></div>';
+    h += (appl || (other && !usesHours(v)) ? '' : '<button class="btn primary big wide" id="editMeter">' + (air ? 'Update times' : trac || other ? 'Update hours' : 'Update mileage') + '</button>') + '</div>';
 
     h += '<div class="panel countdown reveal-up"><p class="kicker">Next service</p>';
     if (next) {
@@ -298,7 +481,7 @@
         (s.note ? '<span class="spec-note">' + esc(s.note) + '</span>' : '') + srcTag(s.source, s.status) + '</dd></div>';
     });
     if (!v.specs.length) h += '<p class="empty">No specs yet. Tap Edit to add some.</p>';
-    h += '</dl>' + (air ? '<p class="small public-note">Put the N-number and serial in the encrypted Vault below, never in these public fields.</p>' : trac ? '<p class="small public-note">Put the tractor serial, engine serial and PIN in the encrypted Vault below, never in these public fields.</p>' : '') + '</section>';
+    h += '</dl>' + (air ? '<p class="small public-note">Put the N-number and serial in the encrypted Vault below, never in these public fields.</p>' : trac ? '<p class="small public-note">Put the tractor serial, engine serial and PIN in the encrypted Vault below, never in these public fields.</p>' : appl ? '<p class="small public-note">Put the serial number in the encrypted Vault below, never in these public fields.</p>' : '') + '</section>';
     if (v.tips && v.tips.length) h += v.tips.map(function (t) { return '<section class="panel tip reveal-up"><h2>' + esc(t.title) + '</h2><p>' + esc(t.text) + '</p>' + (t.note ? '<p class="small">' + esc(t.note) + '</p>' : '') + (t.source || t.status ? '<p class="small">' + srcTag(t.source, t.status) + '</p>' : '') + '</section>'; }).join('');
     h += '<section class="panel vault reveal-up" id="vault" aria-label="Encrypted vault"></section>';
 
@@ -359,7 +542,7 @@
       h += '<li class="entry"><button class="entry-btn" data-editlog="' + esc(e.id) + '"><div class="entry-date"><strong>' + fdate(e.date) + '</strong>' + (e.dateUncertain ? '<span class="flag">date?</span>' : '') +
         '<span class="entry-m">' + (m != null ? num(m) + ' ' + u + (e.mileageUncertain ? ' <span class="flag">uncertain</span>' : '') : (est != null ? '<span class="est">≈' + num(est) + ' ' + u + '</span>' : '<span class="est">' + u + ' not recorded</span>')) +
         (air && e.tach != null && e.tach !== '' ? ' · tach ' + num(e.tach) : '') + '</span></div>' +
-        '<div class="entry-body"><p class="entry-svc">' + esc(e.service) + '</p>' + (e.parts ? '<p class="small"><b>Parts:</b> ' + esc(e.parts) + '</p>' : '') + (e.notes ? '<p class="small"><b>Notes:</b> ' + esc(e.notes) + '</p>' : '') + (e.signedBy ? '<p class="small"><b>Signed off:</b> ' + esc(e.signedBy) + '</p>' : '') + '</div></button></li>';
+        '<div class="entry-body"><p class="entry-svc">' + esc(e.service) + '</p>' + (e.parts ? '<p class="small"><b>Parts:</b> ' + esc(e.parts) + '</p>' : '') + (e.fluids ? '<p class="small"><b>Fluids:</b> ' + esc(e.fluids) + '</p>' : '') + (e.next ? '<p class="small"><b>Next:</b> ' + esc(e.next) + '</p>' : '') + (e.notes ? '<p class="small"><b>Notes:</b> ' + esc(e.notes) + '</p>' : '') + (e.signedBy ? '<p class="small"><b>Signed off:</b> ' + esc(e.signedBy) + '</p>' : '') + '</div></button></li>';
     });
     h += '</ol></section>';
 
@@ -383,7 +566,7 @@
     if (window.Vault) Vault.mount($('#vault'), v, { save: save, toast: toast });
 
     // wire up
-    $('#editMeter').onclick = function () { meterForm(v); };
+    if ($('#editMeter')) $('#editMeter').onclick = function () { meterForm(v); };
     $('#changePhoto').onclick = function () { photoPicker(v); };
     $('#editUnit').onclick = function () { unitForm(v.category, v); };
     $('#qaLog').onclick = $('#addLog2').onclick = function () { logForm(v); };
@@ -446,17 +629,20 @@
 
   /* ---------------- LOG FORM (vehicles: odometer · aircraft: total time + tach) ---------------- */
   function logForm(v, entry, preTag) {
-    var air = isAir(v), trac = isTractor(v), e = entry || { date: todayIso(), tags: preTag ? [preTag] : [] };
+    var air = isAir(v), trac = isTractor(v) || (isOther(v) && usesHours(v)), e = entry || { date: todayIso(), tags: preTag ? [preTag] : [] };
     var chips = v.schedule.map(function (s) { return '<label class="chip"><input type="checkbox" name="tags" value="' + esc(s.id) + '"' + ((e.tags || []).indexOf(s.id) >= 0 ? ' checked' : '') + ' data-task="' + esc(s.task) + '"><span>' + esc(s.task) + '</span></label>'; }).join('');
     var preTask = preTag && !entry ? (v.schedule.filter(function (s) { return s.id === preTag; })[0] || {}).task : '';
     openModal('<h2>' + (entry ? 'Edit entry' : (air ? 'Log entry' : 'Log service')) + '</h2><form id="lf" class="form">' +
       field('Date', 'date', e.date, { type: 'date', required: true }) +
       (air ? '<div class="two">' + field(ttLabel(v), 'totalTime', e.totalTime, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0 }) + field('Tach (hrs)', 'tach', e.tach, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0 }) + '</div>'
            : trac ? field('Hours', 'hours', e.hours, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0, hint: 'hour-meter reading, leave blank if unknown' })
+           : isAppliance(v) || isOther(v) ? ''
            : field('Odometer (mi)', 'mileage', e.mileage, { type: 'number', inputmode: 'numeric', min: 0, hint: 'leave blank if unknown' })) +
       (chips ? '<div class="field"><span class="flabel">What got done? <span class="hint">updates the chart</span></span><div class="chips">' + chips + '</div></div>' : '') +
       field(air ? 'Work performed' : 'Service', 'service', e.service || preTask, { required: true, ph: air ? 'e.g., Annual inspection completed' : trac ? 'e.g., Engine oil & filter, greased all points' : 'e.g., Oil & filter change' }) +
       field('Parts used', 'parts', e.parts, { ph: air ? 'e.g., tow release parts' : trac ? 'e.g., oil filter, 7 qt oil' : 'e.g., WIX WL10255, 6 qt 5W-30' }) +
+      field('Fluids', 'fluids', e.fluids, { ph: 'e.g., 6 qt 5W-30, coolant top-off' }) +
+      field('What is next', 'next', e.next, { ph: 'e.g., rotate tires at next oil change' }) +
       field('Notes', 'notes', e.notes, { type: 'textarea', rows: 2 }) +
       (air ? field('Signed off by', 'signedBy', e.signedBy, { ph: 'Mechanic / IA (optional)' }) : '') +
       PUBLIC_NOTE +
@@ -473,17 +659,18 @@
       $('#lf', b).onsubmit = function (ev) {
         ev.preventDefault();
         var f = formVals(ev.target), tags = [].concat(f.tags || []);
-        if (!publicGuard([f.service, f.parts, f.notes, f.signedBy || ''], air)) return;
+        if (!publicGuard([f.service, f.parts, f.fluids, f.next, f.notes, f.signedBy || ''], air)) return;
         var rec = entry ? entry : { id: uid('l') };
-        rec.date = f.date; rec.service = f.service.trim(); rec.parts = (f.parts || '').trim(); rec.notes = (f.notes || '').trim(); rec.tags = tags;
+        rec.date = f.date; rec.service = f.service.trim(); rec.parts = (f.parts || '').trim(); rec.fluids = (f.fluids || '').trim(); rec.next = (f.next || '').trim(); rec.notes = (f.notes || '').trim(); rec.tags = tags;
         if (air) { rec.totalTime = numOrNull(f.totalTime); rec.tach = numOrNull(f.tach); rec.signedBy = (f.signedBy || '').trim(); }
         else if (trac) { rec.hours = numOrNull(f.hours); }
+        else if (isAppliance(v) || isOther(v)) { /* calendar job */ }
         else { var nm = numOrNull(f.mileage); if (entry && nm !== entry.mileage) delete rec.mileageUncertain; rec.mileage = nm; }
         closeModal();
         save(function () {
           if (!entry) v.log.push(rec);
           if (trac && rec.hours != null && (v.hours == null || rec.hours >= v.hours)) { v.hours = rec.hours; v.meterDate = rec.date; }
-          if (!air && !trac && rec.mileage != null && (v.mileage == null || rec.mileage >= v.mileage)) { v.mileage = rec.mileage; v.mileageDate = rec.date; v.mileageNeedsUpdate = false; }
+          if (!air && !trac && !isAppliance(v) && !isOther(v) && rec.mileage != null && (v.mileage == null || rec.mileage >= v.mileage)) { v.mileage = rec.mileage; v.mileageDate = rec.date; v.mileageNeedsUpdate = false; }
           if (air && rec.totalTime != null && (v.totalTime == null || rec.totalTime >= v.totalTime)) { v.totalTime = rec.totalTime; if (rec.tach != null) v.tach = rec.tach; v.meterDate = rec.date; v.meterNeedsUpdate = false; }
         }, (entry ? 'Edit' : 'Log') + ': ' + rec.service + ' (' + v.name + ')', entry ? 'Entry updated' : 'Logged');
       };
@@ -595,15 +782,17 @@
 
   /* ---------------- UNIT (vehicle / aircraft) FORM ---------------- */
   function unitForm(cat, v) {
-    var air = cat === 'aircraft', trac = cat === 'tractor', u = v || {};
-    openModal('<h2>' + (v ? 'Edit details' : CAT[trac ? 'tractor' : air ? 'aircraft' : 'vehicle'].add) + '</h2><form id="uf" class="form">' +
+    var air = cat === 'aircraft', trac = cat === 'tractor', appl = cat === 'appliance', other = cat === 'other', u = v || {};
+    openModal('<h2>' + (v ? 'Edit details' : (CAT[cat] || CAT.vehicle).add) + '</h2><form id="uf" class="form">' +
       field('Nickname', 'name', u.name, { required: true, ph: air ? 'e.g., Owl' : trac ? 'e.g., FORD 445C' : 'e.g., Work truck', hint: 'shown as the big title' }) +
-      (trac ? field('Subtitle', 'subtitle', u.subtitle, { ph: 'e.g., Tractor loader / backhoe' }) : '') +
+      (trac || appl || other ? field('Subtitle', 'subtitle', u.subtitle, { ph: appl ? 'e.g., Front-load washer on a pedestal' : 'e.g., Tractor loader / backhoe' }) : '') +
       '<div class="two">' + field('Year', 'year', u.year, { type: 'number', inputmode: 'numeric', min: 1900 }) + field('Make', 'make', u.make, { ph: air ? 'Schweizer' : trac ? 'Ford' : 'Buick' }) + '</div>' +
       field('Model', 'model', u.model, { ph: air ? 'SGS 1-26' : trac ? '445C' : 'Enclave' }) +
       '<div class="two">' + field('Color', 'color', u.color) + field(air && !u.powered ? 'Type' : 'Engine', 'engine', u.engine, { ph: air ? 'Glider' : trac ? '3-cyl diesel' : '3.6L V6' }) + '</div>' +
-      (trac ? field('Hours', 'hours', u.hours, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0, hint: 'engine hour meter' }) : air ? '<div class="two">' + field(ttLabel(u), 'totalTime', u.totalTime, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0 }) + field('Tach (hrs)', 'tach', u.tach, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0 }) + '</div>'
+      (trac || other ? field('Hours', 'hours', u.hours, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0, hint: other ? 'optional hour meter' : 'engine hour meter' }) : air ? '<div class="two">' + field(ttLabel(u), 'totalTime', u.totalTime, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0 }) + field('Tach (hrs)', 'tach', u.tach, { type: 'number', step: '0.1', inputmode: 'decimal', min: 0 }) + '</div>'
+           : appl ? field('Customer id', 'customerId', u.customerId, { hint: 'e.g. snelsons, fox, keith' })
            : field('Mileage (mi)', 'mileage', u.mileage, { type: 'number', inputmode: 'numeric', min: 0 }) + field('In service since', 'inServiceDate', u.inServiceDate, { type: 'date', hint: 'for time-based items with no record' })) +
+      (appl ? '' : field('Customer id', 'customerId', u.customerId, { hint: 'optional, first name or nickname id' })) +
       (!v ? '<div class="field"><span class="flabel">Photo <span class="hint">optional, resized on your phone</span></span><input type="file" name="photo" accept="image/*"></div>' : '') +
       PUBLIC_NOTE + '<div class="form-actions"><button class="btn primary big">Save</button></div></form>', function (b) {
       $('#uf', b).onsubmit = function (ev) {
@@ -613,11 +802,15 @@
         var rec = v || { id: slug([f.year, f.make, f.model || f.name].filter(Boolean).join('-')), category: cat, specs: [], schedule: [], parts: [], log: [], todos: [] };
         if (!v && vehicle(rec.id)) rec.id += '-' + Math.random().toString(36).slice(2, 5);
         rec.name = f.name.trim(); rec.year = numOrNull(f.year); rec.make = (f.make || '').trim(); rec.model = (f.model || '').trim(); rec.color = (f.color || '').trim(); rec.engine = (f.engine || '').trim();
-        if (trac) {
+        rec.customerId = (f.customerId || rec.customerId || '').trim() || undefined;
+        if (trac || other) {
           rec.subtitle = (f.subtitle || '').trim();
           var hv = numOrNull(f.hours);
           if (hv !== (rec.hours == null ? null : rec.hours)) { rec.hours = hv; rec.meterDate = hv != null ? todayIso() : null; }
-          if (!v) rec.specs = ['Engine', 'Engine oil capacity', 'Coolant capacity', 'Hydraulic system', 'Fuel tank', 'Tires'].map(function (l) { return { label: l, value: '' }; });
+          if (!v) rec.specs = (other ? ['Engine', 'Oil', 'Notes'] : ['Engine', 'Engine oil capacity', 'Coolant capacity', 'Hydraulic system', 'Fuel tank', 'Tires']).map(function (l) { return { label: l, value: '' }; });
+        } else if (appl) {
+          rec.subtitle = (f.subtitle || '').trim();
+          if (!v) rec.specs = ['Model', 'Type', 'Serial (Vault only)'].map(function (l) { return { label: l, value: l.indexOf('Serial') >= 0 ? '' : '' }; });
         } else if (air) {
           var tt = numOrNull(f.totalTime), tc = numOrNull(f.tach);
           if (tt !== (rec.totalTime == null ? null : rec.totalTime) || tc !== (rec.tach == null ? null : rec.tach)) { rec.totalTime = tt; rec.tach = tc; rec.meterDate = (tt != null || tc != null) ? todayIso() : null; }
@@ -633,7 +826,7 @@
         }
         var finish = function (dataUrl) {
           closeModal();
-          save(function (d) { if (dataUrl) { rec.photo = dataUrl; rec.photoStyle = 'photo'; delete rec.turntable; delete rec.photoSm; } if (!v) d.vehicles.push(rec); }, (v ? 'Edit ' : 'Add ') + rec.name, v ? 'Details saved' : (air ? 'Aircraft added' : trac ? 'Tractor added' : 'Vehicle added'));
+          save(function (d) { if (dataUrl) { rec.photo = dataUrl; rec.photoStyle = 'photo'; delete rec.turntable; delete rec.photoSm; } if (!v) d.vehicles.push(rec); }, (v ? 'Edit ' : 'Add ') + rec.name, v ? 'Details saved' : 'Added');
           if (!v) location.hash = '#/v/' + encodeURIComponent(rec.id);
         };
         if (file) resizeImage(file).then(finish, function (e) { alert('Could not read that photo: ' + e.message); });
@@ -678,12 +871,12 @@
   function renderRequest(v) {
     var air = isAir(v), trac = isTractor(v);
     // Tractors: "Make Model" once the model is known, otherwise the nickname (e.g. Keith's Tractor).
-    var title = v.requestTitle || (trac ? (v.model ? [v.make, v.model].filter(Boolean).join(' ') : v.name) : (ymm(v) || v.name));
+    var title = v.requestTitle || (trac || isAppliance(v) ? (v.model ? [v.make, v.model].filter(Boolean).join(' ') : v.name) : (ymm(v) || v.name));
     var subjectBase = v.requestSubject || ((air ? 'Sky Sailing request: ' : 'Garage request: ') + title);
     var next = new URL('thanks.html?v=' + encodeURIComponent(v.id), location.href.split('#')[0]).href;
     var itemLabel = title === v.name ? title : title + ' (' + v.name + ')';
     var h = '<nav class="crumbs"><a href="#/v/' + encodeURIComponent(v.id) + '">‹ ' + esc(v.name) + '</a></nav>' +
-      '<section class="request-head reveal-up"><img class="req-thumb' + (isPhoto(v) ? ' is-photo' : '') + '" src="' + esc(isPhoto(v) && v.photoSm && !Store.cachedImage(v.photo) ? v.photoSm : srcFor(v)) + '" alt=""' + fallbackAttr(v) + '><div><p class="kicker">Request service</p><h1 class="display chrome">' + nw(title) + '</h1><p class="lede">Tell Blue what you need. It goes straight to his inbox.</p></div></section>' +
+      '<section class="request-head reveal-up"><img class="req-thumb' + (isPhoto(v) ? ' is-photo' : '') + '" src="' + esc(isPhoto(v) && v.photoSm && !Store.cachedImage(v.photo) ? v.photoSm : srcFor(v)) + '" alt=""' + fallbackAttr(v) + '><div><p class="kicker">Request service</p><h1 class="display chrome">' + nw(title) + '</h1><p class="lede">Tell ' + esc(shopOwner()) + ' what you need. It goes straight to the shop inbox.</p></div></section>' +
       '<form class="panel form request-form reveal-up" id="reqForm" action="https://formsubmit.co/' + FORM_EMAIL + '" method="POST">' +
       '<input type="hidden" name="_subject" value="' + esc(subjectBase) + '">' +
       '<input type="hidden" name="_template" value="table">' +
@@ -692,30 +885,23 @@
       '<input type="hidden" name="_autoresponse" value="' + esc(REQUEST_AUTOREPLY) + '">' +
       '<input type="hidden" name="_replyto" value="">' +
       '<input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-      '<input type="hidden" name="' + (air ? 'aircraft' : trac ? 'tractor' : 'vehicle') + '" value="' + esc(itemLabel) + '">' +
+      '<input type="hidden" name="' + (air ? 'aircraft' : trac ? 'tractor' : isAppliance(v) ? 'appliance' : isOther(v) ? 'machine' : 'vehicle') + '" value="' + esc(itemLabel) + '">' +
       field('Your name', 'name', '', { required: true, ph: 'First & last', autocomplete: 'name' }) +
       field('Email', 'email', '', { type: 'email', required: true, ph: 'you@example.com', autocomplete: 'email' }) +
       field('Phone', 'phone', '', { type: 'tel', inputmode: 'tel', ph: '(555) 555-5555', hint: 'optional', autocomplete: 'tel' }) +
-      field('What do you need?', 'need', '', { type: 'textarea', required: true, rows: 4, ph: air ? 'e.g., Annual inspection, tow release check' : trac ? 'e.g., 300-hour service, look at the backhoe stabilizer leg' : 'e.g., Oil change + tire rotation, squeak from front left' }) +
+      field('What do you need?', 'need', '', { type: 'textarea', required: true, rows: 4, ph: air ? 'e.g., Annual inspection, tow release check' : trac ? 'e.g., 300-hour service, look at the backhoe stabilizer leg' : isAppliance(v) ? 'e.g., Not draining, no heat, water filter' : 'e.g., Oil change + tire rotation, squeak from front left' }) +
       field('Preferred date', 'preferred_date', '', { type: 'date' }) +
       field('Notes', 'notes', '', { type: 'textarea', rows: 2, ph: 'Best time to call, drop-off details…' }) +
       '<p class="callout">Your request is emailed privately through FormSubmit. It is <strong>not</strong> saved on this public site.</p>' +
       '<button class="btn primary big wide shine" type="submit">Send request</button></form>';
     app.innerHTML = h;
-    var form = $('#reqForm');
-    form.onsubmit = function () {
-      var name = form.elements.name.value.trim();
-      form.elements._subject.value = subjectBase + ' from ' + name;
-      form.elements._replyto.value = form.elements.email.value.trim();
-      var btn = form.querySelector('[type=submit]'); btn.textContent = 'Sending…'; btn.disabled = true;
-      setTimeout(function () { btn.disabled = false; btn.textContent = 'Send request'; }, 8000);
-    };
+    wireRequestForm(subjectBase);
   }
 
   /* ---------------- SETTINGS ---------------- */
   function renderSettings() {
     var s = Store.settings();
-    var h = '<nav class="crumbs"><a href="#/">‹ Garage</a></nav><section class="reveal-up"><p class="kicker">Settings</p><h1 class="display chrome">Sync &amp; backup</h1></section>' +
+    var h = '<nav class="crumbs"><a href="#/">‹ Porch</a></nav><section class="reveal-up"><p class="kicker">Settings</p><h1 class="display chrome">Sync &amp; backup</h1></section>' +
       '<section class="panel reveal-up"><div class="panel-head"><h2>Status</h2><span class="badge ' + (Store.isDirty() ? 'warn' : 'good') + '">' + (Store.isDirty() ? 'Not synced' : 'Up to date') + '</span></div>' +
       '<p>' + (Store.hasToken() ? 'Edits save to GitHub (<code>' + esc(s.owner + '/' + s.repo) + '</code>, branch <code>' + esc(s.branch) + '</code>). The public site updates about a minute later.' : 'No GitHub token yet, so edits are saved <strong>on this device only</strong>. Export a backup, or add a token below to publish your edits.') + '</p>' +
       (Store.state.lastError ? '<p class="callout warn">Last sync error: ' + esc(Store.state.lastError) + '</p>' : '') +
@@ -795,6 +981,10 @@
       v.schedule.forEach(function (s) { if (matches([s.task, s.basis].join(' '), terms)) res.push({ v: v, type: 'Schedule', title: s.task, sub: s.basis || '', sec: 'schedule' }); });
       v.todos.forEach(function (t) { if (matches(t.text, terms)) res.push({ v: v, type: t.done ? 'Done' : (isAir(v) ? 'Squawk' : 'To-do'), title: t.text, sub: '', sec: 'todos' }); });
       v.specs.forEach(function (s) { if (s.value && matches(s.label + ' ' + s.value, terms)) res.push({ v: v, type: 'Spec', title: s.label, sub: s.value, sec: 'specs' }); });
+      if (matches([v.name, v.make, v.model, v.subtitle].join(' '), terms)) res.push({ v: v, type: 'Machine', title: v.name, sub: v.subtitle || ymm(v), sec: '' });
+    });
+    (Store.data.customers || []).forEach(function (c) {
+      if (matches(c.name, terms)) res.push({ customer: c, type: 'Customer', title: c.name, sub: 'Guest Book', sec: '' });
     });
     return res.map(function (r) { r.terms = terms; return r; });
   }
@@ -803,7 +993,8 @@
     var res = searchAll(q);
     var h = '<section class="reveal-up"><p class="kicker">Search</p><h1 class="display chrome">“' + esc(q) + '”</h1><p class="lede">' + res.length + ' result' + (res.length === 1 ? '' : 's') + ' across parts, part numbers, services, schedule, specs and to-dos</p></section><section class="results">';
     res.forEach(function (r, i) {
-      h += '<div class="result" style="--i:' + Math.min(i, 12) + '"><a href="#/v/' + encodeURIComponent(r.v.id) + '/' + r.sec + '"><span class="rtype">' + esc(r.type) + '</span><strong>' + hl(r.title, r.terms) + '</strong>' + (r.sub ? '<span class="rsub">' + hl(r.sub, r.terms) + '</span>' : '') + '<span class="rveh">' + esc(r.v.name) + ' ›</span></a>' +
+      var href = r.customer ? '#/c/' + encodeURIComponent(r.customer.id) : '#/v/' + encodeURIComponent(r.v.id) + (r.sec ? '/' + r.sec : '');
+      h += '<div class="result" style="--i:' + Math.min(i, 12) + '"><a href="' + href + '"><span class="rtype">' + esc(r.type) + '</span><strong>' + hl(r.title, r.terms) + '</strong>' + (r.sub ? '<span class="rsub">' + hl(r.sub, r.terms) + '</span>' : '') + '<span class="rveh">' + esc((r.v && r.v.name) || (r.customer && r.customer.name) || '') + ' ›</span></a>' +
         (r.copy && r.copy.length ? '<div class="rcopy">' + r.copy.map(function (c) { return '<button class="pnum verified" data-copy="' + esc(c) + '"><span class="pval">' + esc(c) + '</span><span class="pst">copy</span></button>'; }).join('') + '</div>' : '') + '</div>';
     });
     if (!res.length) h += '<p class="empty">Nothing found. Try a part number like <a href="#/search/PF63">PF63</a>, or a word like <a href="#/search/cabin">cabin</a> or <a href="#/search/wipers">wipers</a>.</p>';
