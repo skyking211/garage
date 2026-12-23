@@ -603,7 +603,7 @@ body[data-theme="shed"] {
 .room-hangar { background: linear-gradient(160deg, rgba(127,216,255,.18), rgba(0,0,0,.28)); }
 .room-kitchen { background: linear-gradient(160deg, rgba(255,138,101,.18), rgba(0,0,0,.28)); }
 .room-shed { background: linear-gradient(160deg, rgba(182,227,106,.16), rgba(0,0,0,.28)); }
-.room-guestbook { background: linear-gradient(160deg, rgba(255,107,157,.16), rgba(0,0,0,.28)); }
+.room-customers { background: linear-gradient(160deg, rgba(255,107,157,.16), rgba(0,0,0,.28)); }
 .room-hop { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 16px; padding-bottom: 4px; }
 .room-pill { flex: none; min-height: 40px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); color: var(--text); text-decoration: none !important; background: rgba(255,255,255,.04); }
 .room-pill:hover { border-color: var(--accent); box-shadow: 0 0 14px var(--glow); }

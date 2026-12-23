@@ -660,8 +660,7 @@
           "text": "Windshield",
           "done": false
         }
-      ],
-      "customerId": "fox"
+      ]
     },
     {
       "id": "sgs-1-26",
@@ -757,7 +756,7 @@
       "photoSm": "images/sgs-126/owl-640.webp",
       "photoFallback": "images/glider.svg",
       "photoStyle": "photo",
-      "customerId": "fox"
+      "customerId": "skysailing"
     },
     {
       "id": "eagle",
@@ -1044,7 +1043,7 @@
       ],
       "log": [],
       "todos": [],
-      "customerId": "fox"
+      "customerId": "skysailing"
     },
     {
       "id": "ford-445c",
@@ -1615,8 +1614,7 @@
           "text": "Repair backhoe stabilizer (outrigger) leg: diagnose (cylinder seals / rod / pins / pad)",
           "done": false
         }
-      ],
-      "customerId": "fox"
+      ]
     },
     {
       "id": "keiths-tractor",
@@ -1953,8 +1951,7 @@
         }
       ],
       "log": [],
-      "todos": [],
-      "customerId": "keith"
+      "todos": []
     },
     {
       "id": "lil-red",
@@ -2085,8 +2082,7 @@
           "text": "Front axle work (on jack stands)",
           "done": false
         }
-      ],
-      "customerId": "fox"
+      ]
     },
     {
       "id": "lg-wm5500hva",
@@ -2225,7 +2221,6 @@
     {
       "id": "wrmf3636rz00",
       "category": "appliance",
-      "customerId": "fox",
       "name": "Kitchen fridge",
       "subtitle": "Whirlpool French-door WRMF3636RZ00",
       "requestTitle": "Whirlpool WRMF3636RZ00 fridge",
@@ -2603,16 +2598,14 @@
   },
   "customers": [
     {
-      "id": "fox",
-      "name": "Fox",
-      "role": "owner",
-      "note": "Shop and home machines. Public name only."
-    },
-    {
-      "id": "keith",
-      "name": "Keith",
+      "id": "skysailing",
+      "name": "Skysailing",
       "role": "customer",
-      "note": "Public first name only. Contact details go in this customer Vault."
+      "room": "hangar",
+      "note": "Glider school in Warner Springs. Public name only. Contact details go in this customer Vault.",
+      "photo": "images/sgs-126/owl-1280.webp",
+      "photoSm": "images/sgs-126/owl-640.webp",
+      "photoAlt": "Skysailing"
     },
     {
       "id": "snelsons",

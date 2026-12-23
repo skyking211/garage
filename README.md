@@ -23,9 +23,9 @@ The home page is the **Front Porch**. Each room is a category:
 | Hangar | `#/sky` | Aircraft: Schweizer SGS 1-26E "Owl", Aero Commander A9B "Eagle" |
 | Kitchen | `#/kitchen` | Appliances: The Snelsons' LG WM5500HVA washer and LG dryer (model TBD), Fox's Whirlpool WRMF3636RZ00 fridge |
 | Shed | `#/shed` | Small engines and other machines |
-| Guest Book | `#/guestbook` | Customer pages |
+| Customers | `#/customers` | Skysailing (Owl and Eagle) and The Snelsons (washer and dryer) |
 
-Old routes still work: `#/sky`, `#/tractors`, `#/v/<id>`, `#/request/<id>`, `#/settings`, `#/search/<q>`. `#/garage` is the old Garage tab.
+Old routes still work: `#/sky`, `#/tractors`, `#/v/<id>`, `#/request/<id>`, `#/settings`, `#/search/<q>`. `#/garage` is the old Garage tab. `#/guestbook` still opens Customers.
 
 ## Editing from your phone (no code)
 - Open a machine and use **+ Log service**, **+ Add part**, **Update mileage / hours**, the to-do checkboxes, **Change photo**, or **Add …** in that room.
@@ -105,8 +105,9 @@ The Snelsons' washer serial stays out of this file. Fox can type it into that wa
 ## Rooms that already have machines
 - **Garage:** 2022 Buick Enclave and other vehicles.
 - **Barn:** Ford 445C with its hours-based maintenance chart, Satoh S-650G, Lil Red.
-- **Hangar:** Owl and Eagle. N-numbers and serials stay in each aircraft Vault.
-- **Kitchen:** The Snelsons' washer and dryer, plus Fox's Whirlpool fridge.
+- **Hangar:** Owl and Eagle, linked to customer Skysailing. N-numbers and serials stay in each aircraft Vault.
+- **Kitchen:** The Snelsons' washer and dryer, plus Fox's Whirlpool fridge. The fridge is Fox's own machine and is not a customer page.
+- **Customers:** only Skysailing and The Snelsons. Fox's own items stay in their rooms and are not listed as a customer.
 
 ## Vault (encrypted details)
 Each vehicle, aircraft, tractor, appliance and customer profile has a **Vault** card.

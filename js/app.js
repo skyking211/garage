@@ -39,12 +39,12 @@
     other: { route: '#/shed', home: 'Shed', noun: 'machine', kicker: 'Small engine', theme: 'shed', chip: 'Shed', add: 'Add machine', color: '#12140c', tab: 'shed' }
   };
   var ROOMS = [
+    { id: 'customers', route: '#/customers', name: 'Customers', blurb: 'Skysailing and The Snelsons', cat: '', theme: 'porch' },
     { id: 'garage', route: '#/garage', name: 'Garage', blurb: 'Cars, trucks, the Enclave', cat: 'vehicle', theme: 'garage' },
     { id: 'barn', route: '#/tractors', name: 'Barn', blurb: 'Tractors and equipment', cat: 'tractor', theme: 'tractor' },
     { id: 'hangar', route: '#/sky', name: 'Hangar', blurb: 'Owl, Eagle, aircraft', cat: 'aircraft', theme: 'sky' },
     { id: 'kitchen', route: '#/kitchen', name: 'Kitchen', blurb: 'Washers, dryers, fridges', cat: 'appliance', theme: 'kitchen' },
-    { id: 'shed', route: '#/shed', name: 'Shed', blurb: 'Mowers, carts, welders', cat: 'other', theme: 'shed' },
-    { id: 'guestbook', route: '#/guestbook', name: 'Guest Book', blurb: 'Customer pages', cat: '', theme: 'porch' }
+    { id: 'shed', route: '#/shed', name: 'Shed', blurb: 'Mowers, carts, welders', cat: 'other', theme: 'shed' }
   ];
   function catInfo(v) { return CAT[catOf(v)]; }
   function isPowered(v) { return isAir(v) && !!v.powered; }  // powered aircraft (engine, Hobbs) vs glider
@@ -218,9 +218,9 @@
     return h.split('/').map(function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } });
   }
   function setTheme(cat) {
-    var theme = cat === 'porch' ? 'porch' : cat === 'guestbook' ? 'porch' : ((CAT[cat] && CAT[cat].theme) || 'garage');
-    var color = cat === 'porch' || cat === 'guestbook' ? '#120e0a' : ((CAT[cat] && CAT[cat].color) || '#07090c');
-    var tab = cat === 'porch' ? 'porch' : cat === 'guestbook' ? 'guestbook' : ((CAT[cat] && CAT[cat].tab) || 'garage');
+    var theme = cat === 'porch' || cat === 'customers' || cat === 'guestbook' ? 'porch' : ((CAT[cat] && CAT[cat].theme) || 'garage');
+    var color = cat === 'porch' || cat === 'customers' || cat === 'guestbook' ? '#120e0a' : ((CAT[cat] && CAT[cat].color) || '#07090c');
+    var tab = cat === 'porch' ? 'porch' : cat === 'customers' || cat === 'guestbook' ? 'customers' : ((CAT[cat] && CAT[cat].tab) || 'garage');
     document.body.dataset.theme = theme;
     $$('.tab').forEach(function (t) { var on = t.dataset.tab === tab; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
     document.querySelector('meta[name=theme-color]').setAttribute('content', color);
@@ -239,8 +239,8 @@
       else if (view === 'tractors' || view === 'barn') { setTheme('tractor'); renderHome('tractor'); }
       else if (view === 'kitchen' || view === 'appliances') { setTheme('appliance'); renderKitchen(); }
       else if (view === 'shed' || view === 'other') { setTheme('other'); renderHome('other'); }
-      else if (view === 'guestbook' || view === 'customers') { setTheme('guestbook'); renderGuestbook(); }
-      else if (view === 'c') { var cu = customer(p[1]); if (!cu) return notFound(); setTheme(cu.room === 'kitchen' ? 'appliance' : 'guestbook'); renderCustomer(cu); }
+      else if (view === 'guestbook' || view === 'customers') { setTheme('customers'); renderCustomers(); }
+      else if (view === 'c') { var cu = customer(p[1]); if (!cu) return notFound(); setTheme(cu.room === 'kitchen' ? 'appliance' : cu.room === 'hangar' ? 'aircraft' : 'customers'); renderCustomer(cu); }
       else if (view === 'v') { var v = vehicle(p[1]); if (!v) return notFound(); setTheme(catOf(v)); renderProfile(v, p[2]); scrollTop = scrollTop && !p[2]; }
       else if (view === 'request' && !p[1]) { setTheme('porch'); renderGeneralRequest(); }
       else if (view === 'request') { var rv = vehicle(p[1]); if (!rv) return notFound(); setTheme(catOf(rv)); renderRequest(rv); }
@@ -280,17 +280,17 @@
       '<p class="kicker">' + esc(shop.area || 'Warner Springs, CA') + ' · ' + esc(shop.ownerName || 'Ryan "Fox" Loosveldt') + '</p>' +
       '<h1 class="display chrome">' + esc(shop.name || 'Skysailing Garage') + '</h1>' +
       '<p class="lede">A repair shop laid out like a house. Walk a room, open a machine, or ring the doorbell.</p>' +
-      '<div class="porch-actions"><a class="btn primary big shine doorbell" href="#/request">🔔 Request service</a><a class="btn big" href="#/guestbook">Guest Book</a></div>' +
+      '<div class="porch-actions"><a class="btn primary big shine doorbell" href="#/request">🔔 Request service</a><a class="btn big" href="#/customers">Customers</a></div>' +
       '</section>' +
       '<section class="house reveal-up" aria-label="House floor plan">' +
       '<div class="house-roof">The house</div>' +
       '<div class="house-grid">' +
       ROOMS.map(function (r, i) {
         var n = r.cat ? (counts[r.cat] || 0) : (Store.data.customers || []).length;
-        return '<a class="room-tile room-' + r.id + '" href="' + r.route + '" style="--i:' + i + '"><span class="room-ico" aria-hidden="true"></span><strong>' + esc(r.name) + '</strong><span>' + esc(r.blurb) + '</span><em>' + n + (r.cat ? '' : ' names') + '</em></a>';
+        return '<a class="room-tile room-' + r.id + '" href="' + r.route + '" style="--i:' + i + '"><span class="room-ico" aria-hidden="true"></span><strong>' + esc(r.name) + '</strong><span>' + esc(r.blurb) + '</span><em>' + n + (r.cat ? '' : ' customers') + '</em></a>';
       }).join('') +
       '</div></section>' +
-      '<section class="panel reveal-up"><h2>How a visit works</h2><p>Tap a room, open a machine, then use <b>Profile</b> or <b>Request</b>. Customer pages live in the Guest Book. Phones, emails, addresses, VINs, plates, serials and N-numbers stay in each profile’s encrypted Vault.</p></section>';
+      '<section class="panel reveal-up"><h2>How a visit works</h2><p>Tap a room, open a machine, then use <b>Profile</b> or <b>Request</b>. Customer pages live under Customers. Phones, emails, addresses, VINs, plates, serials and N-numbers stay in each profile’s encrypted Vault.</p></section>';
     app.innerHTML = html;
   }
   function familyCard(c) {
@@ -315,15 +315,17 @@
     app.innerHTML = html;
     $('#addUnit').onclick = function () { unitForm('appliance'); };
   }
-  function renderGuestbook() {
+  function renderCustomers() {
     var list = Store.data.customers || [];
-    var html = '<section class="intro reveal-up"><p class="kicker">Guest Book · ' + list.length + '</p><h1 class="display chrome">Who we fix things for</h1>' +
-      '<p class="lede">Public pages use a first name or nickname only. Phones, emails and addresses stay in each customer Vault.</p></section>' + roomNav('guestbook') + '<section class="cards">';
+    var html = '<section class="intro reveal-up"><p class="kicker">Customers · ' + list.length + '</p><h1 class="display chrome">Who we fix things for</h1>' +
+      '<p class="lede">Each card opens a customer page with their machines across rooms and the service history. Public pages use a first name or nickname only.</p></section>' + roomNav('customers') + '<section class="cards">';
     list.forEach(function (c, i) {
       var machines = machinesFor(c.id);
       var photo = img(c.photo) || 'images/family-placeholder.svg';
-      html += '<article class="card family-mini" style="--i:' + i + '"><a class="card-photo is-photo" href="#/c/' + encodeURIComponent(c.id) + '"><img src="' + esc(photo) + '" alt="' + esc(c.photoAlt || c.name) + '"></a>' +
-        '<div class="card-body"><h2 class="card-name">' + esc(c.name) + '</h2><p class="card-ymm">' + machines.length + ' machine' + (machines.length === 1 ? '' : 's') + '</p>' +
+      var names = machines.map(function (v) { return v.name; }).join(' · ') || 'No machines linked yet';
+      html += '<article class="card family-mini" style="--i:' + i + '"><a class="card-photo is-photo" href="#/c/' + encodeURIComponent(c.id) + '"><img src="' + esc(photo) + '"' + (c.photoSm ? ' srcset="' + esc(c.photoSm) + ' 480w, ' + esc(c.photo) + ' 960w" sizes="(min-width: 700px) 420px, 100vw"' : '') + ' alt="' + esc(c.photoAlt || c.name) + '"></a>' +
+        '<div class="card-body"><h2 class="card-name">' + esc(c.name) + '</h2><p class="card-ymm">' + esc(names) + '</p>' +
+        '<p class="card-meter">' + machines.length + ' machine' + (machines.length === 1 ? '' : 's') + '</p>' +
         '<div class="card-actions"><a class="btn primary big" href="#/c/' + encodeURIComponent(c.id) + '">Open page</a></div></div></article>';
     });
     html += '</section><p class="row-btns"><button class="btn" type="button" id="addCust">＋ Add customer</button></p>';
@@ -333,9 +335,9 @@
   function renderCustomer(c) {
     var machines = machinesFor(c.id);
     var photo = img(c.photo) || 'images/family-placeholder.svg';
-    var h = '<nav class="crumbs"><a href="#/guestbook">‹ Guest Book</a></nav>' +
+    var h = '<nav class="crumbs"><a href="#/customers">‹ Customers</a></nav>' +
       '<section class="profile-head reveal-up"><p class="kicker">Customer page</p><h1 class="display chrome">' + esc(c.name) + '</h1>' +
-      '<p class="lede">Public nickname only. Contact details belong in the Vault below.</p></section>' +
+      '<p class="lede">' + esc(c.note || 'Public nickname only. Contact details belong in the Vault below.') + '</p></section>' +
       '<figure class="family-frame hero-family"><img src="' + esc(photo) + '"' + (c.photoSm ? ' srcset="' + esc(c.photoSm) + ' 480w, ' + esc(c.photo) + ' 960w" sizes="100vw"' : '') + ' alt="' + esc(c.photoAlt || c.name) + '"></figure>' +
       '<section class="panel vault reveal-up" id="vault" aria-label="Encrypted vault"></section>' +
       '<section class="intro"><p class="kicker">Their machines</p></section><section class="cards">';
@@ -984,7 +986,7 @@
       if (matches([v.name, v.make, v.model, v.subtitle].join(' '), terms)) res.push({ v: v, type: 'Machine', title: v.name, sub: v.subtitle || ymm(v), sec: '' });
     });
     (Store.data.customers || []).forEach(function (c) {
-      if (matches(c.name, terms)) res.push({ customer: c, type: 'Customer', title: c.name, sub: 'Guest Book', sec: '' });
+      if (matches(c.name, terms)) res.push({ customer: c, type: 'Customer', title: c.name, sub: 'Customers', sec: '' });
     });
     return res.map(function (r) { r.terms = terms; return r; });
   }
